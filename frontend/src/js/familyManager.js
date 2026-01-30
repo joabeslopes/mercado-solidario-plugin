@@ -22,26 +22,30 @@ class familyManager {
 
   constructor(){
     this.familiesStorage = 'mercado-solidario-families';
-    this.getAllFamilies();
   };
 
   async getAllFamilies(){
 
     const savedFamilies = sessionStorage.getItem(this.familiesStorage);
+    let result = false;
   
     if (savedFamilies != null) {
       this.families.value = JSON.parse(savedFamilies);
+      result = true;
     }
     else {
       const response = await get('/families');
-  
+
       if (response.status == 200){
         this.families.value = response.data;
         sessionStorage.setItem(this.familiesStorage, JSON.stringify(response.data));
+        result = true;
+      } else {
+        showPopup('Erro', response.message);
       };
   
     };
-  
+    return result;
   };
 
   async sendFamily(newFamily){

@@ -23,7 +23,7 @@ function alphaNumericInput(evt){
   <div class="divSubpage blackPage borderRound">
 
     <h1>Nova família</h1>
-    <div>
+    <div class="miniSubPage singleFamily">
       <p>Nome responsável</p>
       <input v-model="newFamily.name" />
       <p>CPF</p>
@@ -43,3 +43,13 @@ function alphaNumericInput(evt){
   </div>
 
 </template>
+
+<style scoped>
+  input, textarea {
+    width: 100%;
+  }
+
+  .singleFamily{
+    width: 80%;
+  }
+</style>
