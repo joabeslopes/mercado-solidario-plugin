@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { get } from '../js/myApiClient';
+import familiesObj from '../js/familyManager';
 
 const userInput = ref('');
 const userSearch = ref({});
@@ -9,10 +10,10 @@ async function handleInput(evt){
   const cpf = evt.target.value;
 
   if (cpf.length > 10) {
-    const search = await get(`/families?cpf=${cpf}`);
+    const search = await familiesObj.getByCPF(cpf);
 
-    if (search.status == 200){
-      userSearch.value = search.data;
+    if (search != null){
+      userSearch.value = search;
     };
 
   };

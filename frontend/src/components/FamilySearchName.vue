@@ -1,12 +1,17 @@
 <script setup>
 import { ref } from 'vue';
+import familiesObj from '../js/familyManager';
 
 const userInput = ref('');
 const userSearch = ref({});
 
-function handleInput(evt){
+async function handleInput(evt){
   if (evt.target.value.length > 3) {
+    const search = await familiesObj.getByName(evt.target.value);
 
+    if (search != null){
+      userSearch.value = search;
+    };
   };
 };
 

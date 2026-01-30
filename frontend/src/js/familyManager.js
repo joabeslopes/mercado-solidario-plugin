@@ -1,0 +1,128 @@
+import { ref } from 'vue';
+import { get, post, del } from './myApiClient';
+import showPopup from './myPopup';
+
+class familyManager {
+
+  families = ref([]);
+
+  familiesSearch = ref({});
+
+  getEmptyFamily(){
+    return {
+      'id': '',
+      'name': '',
+      'cpf': '',
+      'phone': '',
+      'balance': 0,
+      'valid_until': '',
+      'notes': ''
+    };
+  };
+
+  constructor(){
+    this.familiesStorage = 'mercado-solidario-families';
+    this.getAllFamilies();
+  };
+
+  async getAllFamilies(){
+
+    const savedFamilies = sessionStorage.getItem(this.familiesStorage);
+  
+    if (savedFamilies != null) {
+      this.families.value = JSON.parse(savedFamilies);
+    }
+    else {
+      const response = await get('/families');
+  
+      if (response.status == 200){
+        this.families.value = response.data;
+        sessionStorage.setItem(this.familiesStorage, JSON.stringify(response.data));
+      };
+  
+    };
+  
+  };
+
+  async sendFamily(newFamily){
+    const request = {
+      'newFamily': newFamily
+    };
+  
+    const response = await post('/families', request);
+  
+    if (response.status == 200){
+  
+      this.families.value.push({...response.data});
+  
+      sessionStorage.setItem(this.familiesStorage, JSON.stringify(this.families.value));
+  
+      showPopup('Sucesso', 'Enviou nova família');
+    } else {
+      showPopup('Erro', response.message);
+    };
+  
+  };
+
+  async deleteFamily(id){
+    const request = {
+      'id': id
+    };
+  
+    const response = await del('/families', request);
+  
+    if (response.status == 200){
+  
+      for (const index in this.families.value) {
+        const family = this.families.value[index];
+        
+        if (family.id == id){
+          this.families.value.splice(index, 1);
+        };
+      };
+  
+      sessionStorage.setItem(this.familiesStorage, JSON.stringify(this.families.value));
+  
+      showPopup('Sucesso', 'Família deletada');
+  
+    } else {
+      showPopup('Erro', response.message);
+    };
+  
+  };
+
+  clearNamesSearch(){
+    this.familiesSearch.value = {};
+  };
+
+  async getByName(name){
+    this.clearNamesSearch();
+
+    let namesSearch = {};
+
+    const regex = new RegExp(name, "i");
+
+    this.families.value
+    .forEach(family => {
+      if ( family.name.match(regex) ){
+        namesSearch[family.id] = family;
+      };
+    });
+
+    return Object.keys(namesSearch).length > 0 ? namesSearch : null;
+
+  };
+
+  async getByCPF(cpf){
+    const search = await get(`/families?cpf=${cpf}`);
+
+    if (search.status == 200){
+      return search.data;
+    } else {
+      return null;
+    };
+  };
+
+};
+
+export default new familyManager();
