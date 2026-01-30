@@ -1,12 +1,11 @@
 import { createMemoryHistory, createRouter } from 'vue-router';
-
-import FamilyCRUD from '../../components/FamilyCRUD.vue';
-import FamilyQueue from '../../components/FamilyQueue.vue';
+import Cadastro from './Cadastro.vue';
+import Search from './Search.vue';
 
 const routes = [
   { path: '/', redirect: { path: '/crud' } },
-  { path: '/crud', component: FamilyCRUD },
-  { path: '/queue', component: FamilyQueue }
+  { path: '/crud', component: Cadastro },
+  { path: '/search', component: Search }
 ];
 
 export const router = createRouter({

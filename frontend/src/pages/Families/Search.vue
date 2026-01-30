@@ -1,18 +1,15 @@
 <script setup>
-import '../css/global.css';
-import { post } from '../js/myApiClient';
 import { ref } from 'vue';
-import showPopup from '../js/myPopup';
-import Loading from './Loading.vue';
-import FamilySearch from './FamilySearch.vue';
+import { post } from '../../js/myApiClient';
+import showPopup from '../../js/myPopup';
+import Loading from '../../components/Loading.vue';
+import FamilySearch from '../../components/FamilySearch.vue';
 
 const loading = ref(false);
 const familyId = ref('');
 
-async function addQueue(){
-
+async function search(){
   loading.value = true;
-
 };
 
 </script>
@@ -29,9 +26,8 @@ async function addQueue(){
     <div v-if="loading" class="divSubpage blackPage borderRound">
       <Loading />
     </div>
-  
     <div v-else class="divSubpage blackPage borderRound">
-      <h1>Fila atual</h1>
+      <h1>Resultados</h1>
     </div>
 
   </div>

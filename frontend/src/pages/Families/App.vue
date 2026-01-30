@@ -6,7 +6,7 @@
   <div class="app">
     <nav class="borderRound">
       <RouterLink to="/crud">Cadastro</RouterLink>
-      <RouterLink to="/queue">Fila mercado</RouterLink>
+      <RouterLink to="/search">Pesquisa</RouterLink>
     </nav>
 
     <RouterView />
