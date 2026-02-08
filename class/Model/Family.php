@@ -10,15 +10,27 @@ defined( 'ABSPATH' ) || die;
 class Family {
 
     public int $id;
+    public int $year;
+    public int $period;
     public string $name;
     public string $cpf;
     public string $phone;
-    public float $balance;
-    public string $valid_until;
+    public float $monthly_balance;
     public string $notes;
+    public string $addr_cep;
+    public int $addr_number;
+    public string $addr_compl;
 
     public function set_id($id): void {
         $this->id = (int) sanitize_text_field($id);
+    }
+
+    public function set_year($year): void {
+        $this->year = (int) sanitize_text_field($year);
+    }
+
+    public function set_period($period): void {
+        $this->period = (int) sanitize_text_field($period);
     }
 
     public function set_name($name): void {
@@ -34,49 +46,46 @@ class Family {
     }
 
     public function set_balance($balance): void {
-        $this->balance = (float) sanitize_text_field($balance);
-    }
-
-    public function set_valid_until($valid_until): void {
-        $this->valid_until = sanitize_text_field($valid_until);
+        $this->monthly_balance = (float) sanitize_text_field($balance);
     }
 
     public function set_notes($notes): void {
         $this->notes = sanitize_text_field($notes);
     }
 
-    public function __construct(
-        int $id = 0,
-        string $name = '',
-        string $cpf = '',
-        string $phone = '',
-        float $balance = 0,
-        string $valid_until = '',
-        string $notes = ''
-    ) {
-        $this->set_id($id);
-        $this->set_name($name);
-        $this->set_cpf($cpf);
-        $this->set_phone($phone);
-        $this->set_balance($balance);
-        $this->set_valid_until($valid_until);
-        $this->set_notes($notes);
+    public function set_addr_cep($cep): void {
+        $this->addr_cep = sanitize_text_field($cep);
+    }
+
+    public function set_addr_number($addr_number): void {
+        $this->addr_number = (int) sanitize_text_field($addr_number);
+    }
+
+    public function set_addr_compl($addr_compl): void {
+        $this->addr_compl = sanitize_text_field($addr_compl);
     }
 
     public static function build_from_post(WP_Post $post): Family {
-        $id          = $post->ID;
-        $name        = $post->post_title;
-        $cpf         = get_post_meta($id, 'cpf', true);
-        $phone       = get_post_meta($id, 'phone', true);
-        $balance     = (int) get_post_meta($id, 'balance', true);
-        $valid_until = get_post_meta($id, 'valid_until', true);
-        $notes       = get_post_meta($id, 'notes', true);
+        $family = new Family();
+        $id = $post->ID;
 
-        return new Family($id, $name, $cpf, $phone, $balance, $valid_until, $notes);
+        $family->set_id($id);
+        $family->set_year(get_post_meta($id, 'year', true));
+        $family->set_period(get_post_meta($id, 'period', true));
+        $family->set_name($post->post_title);
+        $family->set_cpf(get_post_meta($id, 'cpf', true));
+        $family->set_phone(get_post_meta($id, 'phone', true));
+        $family->set_balance(get_post_meta($id, 'monthly_balance', true));
+        $family->set_notes(get_post_meta($id, 'notes', true));
+        $family->set_addr_cep(get_post_meta($id, 'addr_cep', true));
+        $family->set_addr_number(get_post_meta($id, 'addr_number', true));
+        $family->set_addr_compl(get_post_meta($id, 'addr_compl', true));
+
+        return $family;
     }
 
     public function save(): bool {
-        if ( $this->name == '' || $this->cpf == '' || $this->phone == '' || $this->valid_until == '' ){
+        if ( $this->name == '' || $this->cpf == '' || $this->phone == '' || $this->addr_cep == '' ){
             return false;
         };
 
@@ -90,11 +99,15 @@ class Family {
             return false;
         }
 
+        update_post_meta($post_id, 'year', $this->year);
+        update_post_meta($post_id, 'period', $this->period);
         update_post_meta($post_id, 'cpf', $this->cpf);
         update_post_meta($post_id, 'phone', $this->phone);
-        update_post_meta($post_id, 'balance', $this->balance);
-        update_post_meta($post_id, 'valid_until', $this->valid_until);
+        update_post_meta($post_id, 'monthly_balance', $this->monthly_balance);
         update_post_meta($post_id, 'notes', $this->notes);
+        update_post_meta($post_id, 'addr_cep', $this->addr_cep);
+        update_post_meta($post_id, 'addr_number', $this->addr_number);
+        update_post_meta($post_id, 'addr_compl', $this->addr_compl);
 
         $this->set_id($post_id);
 

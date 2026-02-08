@@ -11,11 +11,15 @@ class familyManager {
   getEmptyFamily(){
     return {
       'id': '',
+      'year': new Date().getFullYear(),
+      'period': 1,
       'name': '',
       'cpf': '',
       'phone': '',
-      'balance': 0,
-      'valid_until': '',
+      'monthly_balance': 0,
+      'addr_cep': '',
+      'addr_number': 0,
+      'addr_compl': '',
       'notes': ''
     };
   };
@@ -28,13 +32,13 @@ class familyManager {
 
     const savedFamilies = sessionStorage.getItem(this.familiesStorage);
     let result = false;
-  
+
     if (savedFamilies != null) {
       this.families.value = JSON.parse(savedFamilies);
       result = true;
     }
     else {
-      const response = await get('/families');
+      const response = await get(`/families?year=${new Date().getFullYear()}`);
 
       if (response.status == 200){
         this.families.value = response.data;
@@ -43,7 +47,7 @@ class familyManager {
       } else {
         showPopup('Erro', response.message);
       };
-  
+
     };
     return result;
   };

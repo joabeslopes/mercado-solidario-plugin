@@ -6,13 +6,19 @@ use Mercado_Solidario\Base;
 use WP_REST_Response;
 use WP_REST_Request;
 use WP_Query;
+use ReflectionClass;
+use ReflectionProperty;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
 
 class Families extends Base\Model {
 
-    private function search_family(WP_Query $query): ?array {
+    private function search_family(WP_Query | null $query): ?array {
+
+        if ($query === null){
+            return null;
+        };
 
         if ($query->have_posts()) {
             $result = [];
@@ -28,31 +34,71 @@ class Families extends Base\Model {
         };
     }
 
-    public function get( WP_REST_Request $request ): WP_REST_Response {
-
-        $cpf = $request->get_param('cpf');
-
-        if ($cpf) {
-            return $this->search_by_cpf($cpf);
+    public function build_query(array $search, $relation = 'AND'): ?WP_Query {
+        if (empty($search)){
+            return null;
         };
 
-        $today = current_time('Y-m-d');
+        $args = [];
 
-        $query = new WP_Query([
-            'post_type'      => Controller\Families::$post_type,
-            'posts_per_page' => -1, // All results
-            'post_status'    => 'publish',
-            'meta_query'     => [
-                [
-                    'key'     => 'valid_until',
-                    'value'   => $today,
-                    'compare' => '>=',
-                    'type'    => 'DATE'
+        foreach ($search as $field_name => $value) {
+
+            if ( $value === null || $value === '') continue;
+
+            match ($field_name) {
+                'id'   => $args['p'] = intval($value),
+
+                'name' => $args['s'] = sanitize_text_field($value),
+
+                default => $args['meta_query'][] = [
+                    'key'     => $field_name,
+                    'value'   => sanitize_text_field($value),
+                    'compare' => '='
                 ]
-            ]
-        ]);
+            };
+        };
 
-        $families = $this->search_family($query);
+        if (!empty($args['meta_query'])){
+            $args['meta_query']['relation'] = $relation;
+        };
+
+        if (empty($args)){
+            return null;
+        } else {
+            $args['post_type'] = Controller\Families::$post_type;
+            $args['posts_per_page'] = -1;
+            $args['post_status'] = 'publish';
+
+            return new WP_Query($args);
+        };
+    }
+
+    private function build_search_array( WP_REST_Request $request ): array {
+        $reflection = new ReflectionClass(Family::class);
+        $properties = $reflection->getProperties(ReflectionProperty::IS_PUBLIC);
+        $search = [];
+
+        foreach ($properties as $property) {
+            $field_name = $property->getName();
+            $value = $request->get_param($field_name);
+
+            if ( $value === null || $value === '') continue;
+
+            $search[$field_name] = $value;
+        };
+
+        return $search;
+    }
+
+    public function get( WP_REST_Request $request ): WP_REST_Response {
+
+        $search = $this->build_search_array($request);
+
+        if (empty($search)){
+            return $this->error_response('Dados inválidos');
+        };
+
+        $families = $this->search_family($this->build_query($search) );
 
         if ($families) {
             return $this->success_response($families);
@@ -65,25 +111,29 @@ class Families extends Base\Model {
         $new_family = $request['newFamily'];
 
         if(!$new_family){
-            return $this->error_response('Faltou enviar a nova familia');
+            return $this->error_response('Dados inválidos');
         };
 
-        $family = new Family(
-            name: $new_family['name'],
-            cpf: $new_family['cpf'],
-            phone: $new_family['phone'],
-            balance: $new_family['balance'],
-            valid_until: $new_family['valid_until'],
-            notes: $new_family['notes']
-        );
+        $family = new Family();
 
-        $search = $this->search_by_cpf( $family->cpf );
-        if ($search->status == 200){
-            return $this->error_response('Família já cadastrada');
-        };
+        $family->set_name($new_family['name']);
+        $family->set_year($new_family['year']);
+        $family->set_period($new_family['period']);
+        $family->set_cpf($new_family['cpf']);
+        $family->set_phone($new_family['phone']);
+        $family->set_balance($new_family['monthly_balance']);
+        $family->set_addr_cep($new_family['addr_cep']);
+        $family->set_addr_number($new_family['addr_number']);
+        $family->set_addr_compl($new_family['addr_compl']);
+        $family->set_notes($new_family['notes']);
 
-        $search = $this->search_by_phone( $family->phone );
-        if ($search->status == 200){
+        $search = [
+            'cpf' => $family->cpf,
+            'phone' => $family->phone
+        ];
+
+        $existing_family = $this->search_family( $this->build_query($search, 'OR') );
+        if ($existing_family){
             return $this->error_response('Família já cadastrada');
         };
 
@@ -109,71 +159,6 @@ class Families extends Base\Model {
             return $this->error_response('Não foi possível deletar');
         }
 
-    }
-
-    public function search_by_cpf(string $cpf) {
-        $query = new WP_Query([
-            'post_type'      => Controller\Families::$post_type,
-            'posts_per_page' => 1,
-            'post_status'    => 'publish',
-            'meta_query'     => [
-                [
-                    'key'     => 'cpf',
-                    'value'   => $cpf,
-                    'compare' => '='
-                ]
-            ]
-        ]);
-
-        $families = $this->search_family($query);
-
-        if ($families) {
-            return $this->success_response($families);
-        } else {
-            return $this->error_response('Nenhuma familia encontrada');
-        };
-
-    }
-
-    public function search_by_phone(string $phone) {
-        $query = new WP_Query([
-            'post_type'      => Controller\Families::$post_type,
-            'posts_per_page' => 1,
-            'post_status'    => 'publish',
-            'meta_query'     => [
-                [
-                    'key'     => 'phone',
-                    'value'   => $phone,
-                    'compare' => '='
-                ]
-            ]
-        ]);
-
-        $families = $this->search_family($query);
-
-        if ($families) {
-            return $this->success_response($families);
-        } else {
-            return $this->error_response('Nenhuma familia encontrada');
-        };
-    }
-
-    public function search_by_id(int $post_id){
-
-        $query = new WP_Query([
-            'post_type'      => Controller\Families::$post_type,
-            'posts_per_page' => 1,
-            'post_status'    => 'publish',
-            'p'              => $post_id
-        ]);
-
-        $families = $this->search_family($query);
-
-        if ($families) {
-            return $this->success_response($families);
-        } else {
-            return $this->error_response('Nenhuma familia encontrada');
-        };
     }
 
 }

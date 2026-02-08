@@ -1,7 +1,8 @@
 <script setup>
 import { ref } from 'vue';
-import { get } from '../js/myApiClient';
 import familiesObj from '../js/familyManager';
+
+const emit = defineEmits(['search']);
 
 const userInput = ref('');
 const userSearch = ref({});
