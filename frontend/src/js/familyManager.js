@@ -7,14 +7,16 @@ class familyManager {
   families = ref([]);
 
   getEmptyFamily(){
+    const date = new Date();
+    const period = date.getMonth() < 6 ? 1 : 2;
+
     return {
       'id': '',
-      'year': new Date().getFullYear(),
-      'period': 1,
+      'year': date.getFullYear(),
+      'period': period,
       'name': '',
       'cpf': '',
       'phone': '',
-      'monthly_balance': '',
       'addr_cep': '',
       'addr_number': '',
       'addr_compl': '',

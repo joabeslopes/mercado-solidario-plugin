@@ -28,13 +28,15 @@ function alphaNumericInput(evt){
     <p>Ano</p>
     <input v-model="newFamily.year" name="year" @input="numericInput" />
     <p>Período</p>
-    <input v-model="newFamily.period" name="period" @input="numericInput" />
+    <select v-model="newFamily.period" name="period">
+      <option value=''></option>
+      <option value=1>1 (Janeiro a Junho)</option>
+      <option value=2>2 (Julho a Dezembro)</option>
+    </select>
     <p>CPF</p>
     <input v-model="newFamily.cpf" name="cpf" @input="alphaNumericInput" />
     <p>Telefone</p>
     <input v-model="newFamily.phone" name="phone" @input="numericInput" />
-    <p>Saldo por mes</p>
-    <input v-model="newFamily.monthly_balance" name="monthly_balance" @input="numericInput" />
     <p>CEP</p>
     <input v-model="newFamily.addr_cep" name="addr_cep" @input="numericInput" />
     <p>Número da casa</p>

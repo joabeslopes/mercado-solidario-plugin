@@ -24,9 +24,6 @@ const props = defineProps(['family']);
             Telefone: {{ family.phone }}
         </p>
         <p>
-            Saldo por mes: {{ family.monthly_balance }}
-        </p>
-        <p>
             CEP: {{ family.addr_cep }}
         </p>
         <p>
