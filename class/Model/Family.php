@@ -16,10 +16,10 @@ class Family {
     public string $cpf;
     public string $phone;
     public float $monthly_balance;
-    public string $notes;
+    public string $notes = '';
     public string $addr_cep;
     public int $addr_number;
-    public string $addr_compl;
+    public string $addr_compl = '';
 
     public function set_id($id): void {
         $this->id = (int) sanitize_text_field($id);
@@ -45,7 +45,7 @@ class Family {
         $this->phone = sanitize_text_field($phone);
     }
 
-    public function set_balance($balance): void {
+    public function set_monthly_balance($balance): void {
         $this->monthly_balance = (float) sanitize_text_field($balance);
     }
 
@@ -75,7 +75,7 @@ class Family {
         $family->set_name($post->post_title);
         $family->set_cpf(get_post_meta($id, 'cpf', true));
         $family->set_phone(get_post_meta($id, 'phone', true));
-        $family->set_balance(get_post_meta($id, 'monthly_balance', true));
+        $family->set_monthly_balance(get_post_meta($id, 'monthly_balance', true));
         $family->set_notes(get_post_meta($id, 'notes', true));
         $family->set_addr_cep(get_post_meta($id, 'addr_cep', true));
         $family->set_addr_number(get_post_meta($id, 'addr_number', true));
@@ -85,33 +85,45 @@ class Family {
     }
 
     public function save(): bool {
-        if ( $this->name == '' || $this->cpf == '' || $this->phone == '' || $this->addr_cep == '' ){
+        if ( empty($this->year) || empty($this->period) ||  $this->name == '' || $this->cpf == '' || $this->phone == '' || $this->addr_cep == '' || empty($this->addr_number) ){
             return false;
         };
 
-        $post_id = wp_insert_post([
-            'post_type'   => Controller\Families::$post_type,
-            'post_title'  => $this->name,
-            'post_status' => 'publish',
-        ]);
+        if (!isset($this->id)) {
+            $post_id = wp_insert_post([
+                'post_type'   => Controller\Families::$post_type,
+                'post_title'  => $this->name,
+                'post_status' => 'publish',
+            ]);
+    
+            if (is_wp_error($post_id)) {
+                return false;
+            } else {
+                $this->set_id($post_id);
+            };
+        };
 
-        if (is_wp_error($post_id)) {
-            return false;
-        }
-
-        update_post_meta($post_id, 'year', $this->year);
-        update_post_meta($post_id, 'period', $this->period);
-        update_post_meta($post_id, 'cpf', $this->cpf);
-        update_post_meta($post_id, 'phone', $this->phone);
-        update_post_meta($post_id, 'monthly_balance', $this->monthly_balance);
-        update_post_meta($post_id, 'notes', $this->notes);
-        update_post_meta($post_id, 'addr_cep', $this->addr_cep);
-        update_post_meta($post_id, 'addr_number', $this->addr_number);
-        update_post_meta($post_id, 'addr_compl', $this->addr_compl);
-
-        $this->set_id($post_id);
+        update_post_meta($this->id, 'year', $this->year);
+        update_post_meta($this->id, 'period', $this->period);
+        update_post_meta($this->id, 'cpf', $this->cpf);
+        update_post_meta($this->id, 'phone', $this->phone);
+        update_post_meta($this->id, 'monthly_balance', $this->monthly_balance);
+        update_post_meta($this->id, 'notes', $this->notes);
+        update_post_meta($this->id, 'addr_cep', $this->addr_cep);
+        update_post_meta($this->id, 'addr_number', $this->addr_number);
+        update_post_meta($this->id, 'addr_compl', $this->addr_compl);
 
         return true;
+    }
+
+    public function fill_from_array(array $data): void {
+        foreach ($data as $key => $value) {
+            $method_name = 'set_' . $key;
+
+            if (method_exists($this, $method_name)) {
+                $this->$method_name($value);
+            };
+        };
     }
 
 };

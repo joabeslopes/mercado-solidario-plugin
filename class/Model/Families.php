@@ -116,16 +116,7 @@ class Families extends Base\Model {
 
         $family = new Family();
 
-        $family->set_name($new_family['name']);
-        $family->set_year($new_family['year']);
-        $family->set_period($new_family['period']);
-        $family->set_cpf($new_family['cpf']);
-        $family->set_phone($new_family['phone']);
-        $family->set_balance($new_family['monthly_balance']);
-        $family->set_addr_cep($new_family['addr_cep']);
-        $family->set_addr_number($new_family['addr_number']);
-        $family->set_addr_compl($new_family['addr_compl']);
-        $family->set_notes($new_family['notes']);
+        $family->fill_from_array($new_family);
 
         // Pesquisa por dados pessoais
         $search = [
@@ -168,8 +159,32 @@ class Families extends Base\Model {
             return $this->success_response();
         } else {
             return $this->error_response('Não foi possível deletar');
-        }
+        };
 
+    }
+
+    public function put( WP_REST_Request $request ): WP_REST_Response {
+        $updated_family = $request['updatedFamily'];
+
+        if(!$updated_family){
+            return $this->error_response('Dados inválidos', 400);
+        };
+
+        $post = get_post($updated_family['id']);
+
+        if($post == null){
+            return $this->error_response('Dados inválidos', 400);
+        };
+
+        $family = Family::build_from_post($post);
+
+        $family->fill_from_array($updated_family);
+
+        if ( $family->save() ){
+            return $this->success_response($family);
+        } else {
+            return $this->error_response('Não foi possível salvar');
+        };
     }
 
 }

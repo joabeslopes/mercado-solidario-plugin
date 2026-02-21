@@ -20,6 +20,7 @@ class Families extends Base\Controller{
         $this->register('get');
         $this->register('post');
         $this->register('delete');
+        $this->register('put');
     }
 
     public function load_post_type(){
