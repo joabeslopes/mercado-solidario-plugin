@@ -6,8 +6,6 @@ use Mercado_Solidario\Base;
 use WP_REST_Response;
 use WP_REST_Request;
 use WP_Query;
-use ReflectionClass;
-use ReflectionProperty;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
@@ -74,12 +72,11 @@ class Families extends Base\Model {
     }
 
     private function build_search_array( WP_REST_Request $request ): array {
-        $reflection = new ReflectionClass(Family::class);
-        $properties = $reflection->getProperties(ReflectionProperty::IS_PUBLIC);
+        $family = new Family();
+        $attributes = $family->get_attributes();
         $search = [];
 
-        foreach ($properties as $property) {
-            $field_name = $property->getName();
+        foreach ($attributes as $field_name) {
             $value = $request->get_param($field_name);
 
             if ( $value === null || $value === '') continue;

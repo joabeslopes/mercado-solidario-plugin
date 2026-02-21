@@ -3,6 +3,8 @@
 namespace Mercado_Solidario\Model;
 use Mercado_Solidario\Controller;
 use WP_Post;
+use ReflectionClass;
+use ReflectionProperty;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
@@ -15,7 +17,6 @@ class Family {
     public string $name;
     public string $cpf;
     public string $phone;
-    public float $monthly_balance;
     public string $notes = '';
     public string $addr_cep;
     public int $addr_number;
@@ -45,10 +46,6 @@ class Family {
         $this->phone = sanitize_text_field($phone);
     }
 
-    public function set_monthly_balance($balance): void {
-        $this->monthly_balance = (float) sanitize_text_field($balance);
-    }
-
     public function set_notes($notes): void {
         $this->notes = sanitize_text_field($notes);
     }
@@ -65,21 +62,35 @@ class Family {
         $this->addr_compl = sanitize_text_field($addr_compl);
     }
 
+    public function get_attributes(): array {
+        $attributes = [];
+        $reflection = new ReflectionClass(Family::class);
+        $properties = $reflection->getProperties(ReflectionProperty::IS_PUBLIC);
+        foreach ($properties as $property) {
+            $attributes[] = $property->getName();
+        };
+        return $attributes;
+    }
+
     public static function build_from_post(WP_Post $post): Family {
         $family = new Family();
         $id = $post->ID;
 
         $family->set_id($id);
-        $family->set_year(get_post_meta($id, 'year', true));
-        $family->set_period(get_post_meta($id, 'period', true));
         $family->set_name($post->post_title);
-        $family->set_cpf(get_post_meta($id, 'cpf', true));
-        $family->set_phone(get_post_meta($id, 'phone', true));
-        $family->set_monthly_balance(get_post_meta($id, 'monthly_balance', true));
-        $family->set_notes(get_post_meta($id, 'notes', true));
-        $family->set_addr_cep(get_post_meta($id, 'addr_cep', true));
-        $family->set_addr_number(get_post_meta($id, 'addr_number', true));
-        $family->set_addr_compl(get_post_meta($id, 'addr_compl', true));
+
+        $attributes = $family->get_attributes();
+
+        foreach ($attributes as $key){
+            if ($key == 'id' || $key == 'name'){
+                continue;
+            };
+
+            $method_name = 'set_' . $key;
+            if (method_exists($family, $method_name)) {
+                $family->$method_name(get_post_meta($id, $key, true));
+            };
+        };
 
         return $family;
     }
@@ -103,15 +114,17 @@ class Family {
             };
         };
 
-        update_post_meta($this->id, 'year', $this->year);
-        update_post_meta($this->id, 'period', $this->period);
-        update_post_meta($this->id, 'cpf', $this->cpf);
-        update_post_meta($this->id, 'phone', $this->phone);
-        update_post_meta($this->id, 'monthly_balance', $this->monthly_balance);
-        update_post_meta($this->id, 'notes', $this->notes);
-        update_post_meta($this->id, 'addr_cep', $this->addr_cep);
-        update_post_meta($this->id, 'addr_number', $this->addr_number);
-        update_post_meta($this->id, 'addr_compl', $this->addr_compl);
+        $attributes = $this->get_attributes();
+
+        foreach ($attributes as $key){
+            if ($key == 'id' || $key == 'name'){
+                continue;
+            };
+
+            if (isset($this->$key)){
+                update_post_meta($this->id, $key, $this->$key);
+            };
+        };
 
         return true;
     }
