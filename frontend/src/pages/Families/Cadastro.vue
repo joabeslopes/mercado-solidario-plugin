@@ -2,6 +2,8 @@
 import FamilyCRUD from '../../components/FamilyCRUD.vue';
 import familiesObj from '../../js/familyManager';
 
+const family = familiesObj.getEmptyFamily();
+
 function createFamily(family){
   familiesObj.sendFamily(family);
 };
@@ -11,6 +13,6 @@ function createFamily(family){
 <template>
   <div class="divSubpage blackPage borderRound">
     <h1>Nova família</h1>
-    <FamilyCRUD @send="createFamily" />
+    <FamilyCRUD :family="family" @send="createFamily" />
   </div>
 </template>

@@ -1,10 +1,11 @@
 <script setup>
-import { ref, defineEmits } from 'vue';
+import { ref, defineEmits, defineProps } from 'vue';
 import familiesObj from '../js/familyManager';
 
+const props = defineProps(['family']);
 const emit = defineEmits(['send']);
 
-const newFamily = ref(familiesObj.getEmptyFamily());
+const newFamily = ref({...props.family});
 
 function numericInput(evt){
   const property = evt.target.name;
@@ -38,7 +39,7 @@ function alphaNumericInput(evt){
     <input v-model="newFamily.addr_cep" name="addr_cep" @input="numericInput" />
     <p>Número da casa</p>
     <input v-model="newFamily.addr_number" name="addr_number" @input="numericInput" />
-    <p>Complemento</p>
+    <p>Complemento do endereço</p>
     <input v-model="newFamily.addr_compl" name="addr_compl" />
     <p>Observações</p>
     <textarea v-model="newFamily.notes" name="notes" />

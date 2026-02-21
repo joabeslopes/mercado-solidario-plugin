@@ -1,12 +1,10 @@
 import { ref } from 'vue';
-import { get, post, del } from './myApiClient';
+import { get, post, del, put } from './myApiClient';
 import showPopup from './myPopup';
 
 class familyManager {
 
   families = ref([]);
-
-  familiesSearch = ref({});
 
   getEmptyFamily(){
     return {
@@ -16,22 +14,24 @@ class familyManager {
       'name': '',
       'cpf': '',
       'phone': '',
-      'monthly_balance': 0,
+      'monthly_balance': '',
       'addr_cep': '',
-      'addr_number': 0,
+      'addr_number': '',
       'addr_compl': '',
       'notes': ''
     };
   };
 
-  async sendFamily(newFamily){
+  async sendFamily(family){
+    const newFamily = structuredClone(family);
+    delete newFamily.id;
     const request = {
       'newFamily': newFamily
     };
   
     const response = await post('/families', request);
   
-    if (response.status == 200){
+    if (response.ok){
   
       this.families.value.push({...response.data});
   
@@ -49,7 +49,7 @@ class familyManager {
   
     const response = await del('/families', request);
   
-    if (response.status == 200){
+    if (response.ok){
   
       for (const index in this.families.value) {
         const family = this.families.value[index];
@@ -65,10 +65,6 @@ class familyManager {
       showPopup('Erro', response.message);
     };
   
-  };
-
-  clearNamesSearch(){
-    this.familiesSearch.value = {};
   };
 
   async searchFamilies(filter){
@@ -91,13 +87,29 @@ class familyManager {
     const queryString = params.toString();
     const response = await get(`/families?${queryString}`);
 
-    if (response.status == 200){
+    if (response.ok){
       this.families.value = response.data;
       return response.data;
     } else {
       showPopup('Erro', response.message);
       return null;
     };
+  };
+
+  async updateFamily(family){
+    const request = {
+      'updatedFamily': family
+    };
+
+    const response = await put('/families', request);
+
+    if (response.ok){
+      showPopup('Sucesso', 'Cadastro atualizado');
+    } else {
+      showPopup('Erro', response.message);
+    };
+
+    return response.ok;
   };
 
 };
