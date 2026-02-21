@@ -95,7 +95,7 @@ class Families extends Base\Model {
         $search = $this->build_search_array($request);
 
         if (empty($search)){
-            return $this->error_response('Dados inválidos');
+            return $this->error_response('Dados inválidos', 400);
         };
 
         $families = $this->search_family($this->build_query($search) );
@@ -103,7 +103,7 @@ class Families extends Base\Model {
         if ($families) {
             return $this->success_response($families);
         } else {
-            return $this->error_response('Nenhuma familia encontrada');
+            return $this->error_response('Nenhuma familia encontrada', 404);
         };
     }
 
@@ -111,7 +111,7 @@ class Families extends Base\Model {
         $new_family = $request['newFamily'];
 
         if(!$new_family){
-            return $this->error_response('Dados inválidos');
+            return $this->error_response('Dados inválidos', 400);
         };
 
         $family = new Family();
@@ -127,12 +127,23 @@ class Families extends Base\Model {
         $family->set_addr_compl($new_family['addr_compl']);
         $family->set_notes($new_family['notes']);
 
+        // Pesquisa por dados pessoais
         $search = [
             'cpf' => $family->cpf,
             'phone' => $family->phone
         ];
-
         $existing_family = $this->search_family( $this->build_query($search, 'OR') );
+        if ($existing_family){
+            return $this->error_response('Família já cadastrada');
+        };
+
+        // Pesquisa por endereço completo
+        $search = [
+            'addr_cep' => $family->addr_cep,
+            'addr_number' => $family->addr_number,
+            'addr_compl' => $family->addr_compl,
+        ];
+        $existing_family = $this->search_family( $this->build_query($search) );
         if ($existing_family){
             return $this->error_response('Família já cadastrada');
         };
@@ -148,7 +159,7 @@ class Families extends Base\Model {
         $family_id = $request['id'];
 
         if(!$family_id){
-            return $this->error_response('Faltou informar a família');
+            return $this->error_response('Faltou informar a família', 400);
         };
 
         $response = wp_delete_post( $family_id, true );

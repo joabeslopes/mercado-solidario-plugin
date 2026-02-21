@@ -24,34 +24,6 @@ class familyManager {
     };
   };
 
-  constructor(){
-    this.familiesStorage = 'mercado-solidario-families';
-  };
-
-  async getAllFamilies(){
-
-    const savedFamilies = sessionStorage.getItem(this.familiesStorage);
-    let result = false;
-
-    if (savedFamilies != null) {
-      this.families.value = JSON.parse(savedFamilies);
-      result = true;
-    }
-    else {
-      const response = await get(`/families?year=${new Date().getFullYear()}`);
-
-      if (response.status == 200){
-        this.families.value = response.data;
-        sessionStorage.setItem(this.familiesStorage, JSON.stringify(response.data));
-        result = true;
-      } else {
-        showPopup('Erro', response.message);
-      };
-
-    };
-    return result;
-  };
-
   async sendFamily(newFamily){
     const request = {
       'newFamily': newFamily
@@ -62,8 +34,6 @@ class familyManager {
     if (response.status == 200){
   
       this.families.value.push({...response.data});
-  
-      sessionStorage.setItem(this.familiesStorage, JSON.stringify(this.families.value));
   
       showPopup('Sucesso', 'Enviou nova família');
     } else {
@@ -89,8 +59,6 @@ class familyManager {
         };
       };
   
-      sessionStorage.setItem(this.familiesStorage, JSON.stringify(this.families.value));
-  
       showPopup('Sucesso', 'Família deletada');
   
     } else {
@@ -103,30 +71,31 @@ class familyManager {
     this.familiesSearch.value = {};
   };
 
-  async getByName(name){
-    this.clearNamesSearch();
+  async searchFamilies(filter){
 
-    let namesSearch = {};
+    const params = new URLSearchParams();
 
-    const regex = new RegExp(name, "i");
-
-    this.families.value
-    .forEach(family => {
-      if ( family.name.match(regex) ){
-        namesSearch[family.id] = family;
-      };
-    });
-
-    return Object.keys(namesSearch).length > 0 ? namesSearch : null;
-
-  };
-
-  async getByCPF(cpf){
-    const search = await get(`/families?cpf=${cpf}`);
-
-    if (search.status == 200){
-      return search.data;
+    if (filter === null || filter === undefined || typeof filter !== 'object' || Object.keys(filter).length === 0){
+      params.append('year', new Date().getFullYear());
     } else {
+      Object.entries(filter).forEach(([key, value]) => {
+        const isEmpty = typeof value === 'string' && value.trim() === '';
+        const isNull = value === null || value === undefined;
+
+        if (!isEmpty && !isNull){
+          params.append(key, value);
+        };
+      });
+    };
+
+    const queryString = params.toString();
+    const response = await get(`/families?${queryString}`);
+
+    if (response.status == 200){
+      this.families.value = response.data;
+      return response.data;
+    } else {
+      showPopup('Erro', response.message);
       return null;
     };
   };

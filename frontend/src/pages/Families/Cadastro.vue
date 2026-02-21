@@ -9,9 +9,8 @@ function createFamily(family){
 </script>
 
 <template>
-  <div class="divPage">
-
+  <div class="divSubpage blackPage borderRound">
+    <h1>Nova família</h1>
     <FamilyCRUD @send="createFamily" />
-
   </div>
 </template>

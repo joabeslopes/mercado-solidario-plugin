@@ -1,15 +1,14 @@
 <script setup>
 import { ref } from 'vue';
 import Loading from '../../components/Loading.vue';
-import FamilySearchCPF from '../../components/FamilySearchCPF.vue';
+import FamilyCRUD from '../../components/FamilyCRUD.vue';
 import familiesObj from '../../js/familyManager';
 
 const loading = ref(false);
-const familyId = ref('');
 
-async function search(){
+async function search(family){
   loading.value = true;
-  await familiesObj.getAllFamilies();
+  await familiesObj.searchFamilies(family);
   loading.value = false;
 };
 
@@ -20,8 +19,8 @@ async function search(){
   <div class="divPage">
 
     <div class="divSubpage blackPage borderRound">
-      <FamilySearchCPF />
-      <button class="submitButton borderRound" @click="search">Pesquisar</button>
+      <h1>Buscar famílias</h1>
+      <FamilyCRUD @send="search" />
     </div>
 
     <div v-if="loading" class="divSubpage blackPage borderRound">
