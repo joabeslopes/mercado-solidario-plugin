@@ -2,7 +2,7 @@
 import { ref, defineEmits, defineProps } from 'vue';
 import familiesObj from '../js/familyManager';
 
-const props = defineProps(['family']);
+const props = defineProps(['family', 'action_name']);
 const emit = defineEmits(['send']);
 
 const newFamily = ref({...props.family});
@@ -46,7 +46,7 @@ function alphaNumericInput(evt){
     <p>Observações</p>
     <textarea v-model="newFamily.notes" name="notes" />
     <p></p>
-    <button class="submitButton borderRound" @click="emit('send', newFamily)">Enviar</button>
+    <button class="submitButton borderRound" @click="emit('send', newFamily)">{{props.action_name}}</button>
 
   </div>
 

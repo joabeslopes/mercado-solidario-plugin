@@ -13,6 +13,6 @@ function createFamily(family){
 <template>
   <div class="divSubpage blackPage borderRound">
     <h1>Nova família</h1>
-    <FamilyCRUD :family="family" @send="createFamily" />
+    <FamilyCRUD :family="family" @send="createFamily" action_name="Criar" />
   </div>
 </template>

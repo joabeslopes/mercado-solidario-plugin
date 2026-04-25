@@ -43,7 +43,7 @@ async function update(family){
 
     <div class="divSubpage blackPage borderRound">
       <h1>Buscar famílias</h1>
-      <FamilyCRUD :family="family" @send="search" />
+      <FamilyCRUD :family="family" @send="search" action_name="Buscar" />
     </div>
 
     <div v-if="loading" class="divSubpage blackPage borderRound">
@@ -52,7 +52,7 @@ async function update(family){
     <div v-else class="divSubpage blackPage borderRound">
       <h1>Resultados</h1>
       <div v-for="family in familiesObj.families.value" class="divBox miniSubPage">
-        <FamilyCRUD v-if="idModified == family.id" :family="family" @send="update" />
+        <FamilyCRUD v-if="idModified == family.id" :family="family" @send="update" action_name="Atualizar" />
 
         <FamilyResult v-else :family="family" />
 
