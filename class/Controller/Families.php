@@ -14,7 +14,6 @@ class Families extends Base\Controller{
     public function __construct(){
 
         $this->model = new Model\Families();
-        $this->base_route = 'families';
 
         add_action('init', [$this, 'load_post_type']);
         $this->register('get');

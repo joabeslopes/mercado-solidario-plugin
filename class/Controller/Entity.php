@@ -15,8 +15,6 @@ class Entity extends Base\Controller{
     public function __construct(){
 
         $this->model = new Model\Entity();
-        $this->base_route = 'entity';
-
         add_action('init', [$this, 'load_post_type']);
         $this->register('get');
         $this->register('post');

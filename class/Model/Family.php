@@ -2,14 +2,13 @@
 
 namespace Mercado_Solidario\Model;
 use Mercado_Solidario\Controller;
+use Mercado_Solidario\Base;
 use WP_Post;
-use ReflectionClass;
-use ReflectionProperty;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
 
-class Family {
+class Family extends Base\Model {
 
     public int $id;
     public int $year;
@@ -60,16 +59,6 @@ class Family {
 
     public function set_addr_compl($addr_compl): void {
         $this->addr_compl = sanitize_text_field($addr_compl);
-    }
-
-    public function get_attributes(): array {
-        $attributes = [];
-        $reflection = new ReflectionClass(Family::class);
-        $properties = $reflection->getProperties(ReflectionProperty::IS_PUBLIC);
-        foreach ($properties as $property) {
-            $attributes[] = $property->getName();
-        };
-        return $attributes;
     }
 
     public static function build_from_post(WP_Post $post): Family {
