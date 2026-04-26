@@ -17,6 +17,7 @@ class familyManager {
       'name': '',
       'cpf': '',
       'phone': '',
+      'birth_date': '',
       'addr_cep': '',
       'addr_number': '',
       'addr_compl': '',
@@ -24,18 +25,45 @@ class familyManager {
     };
   };
 
+  // convert DD/MM/YYYY (user) to YYYY-MM-DD (API)
+  formatDateToApi(dateStr) {
+    if (dateStr && typeof dateStr === 'string' && dateStr.includes('/')) {
+      const parts = dateStr.split('/');
+      if (parts.length === 3) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+      }
+    }
+    return dateStr;
+  }
+
+  // convert YYYY-MM-DD (API) to DD/MM/YYYY (user)
+  formatDateToUser(dateStr) {
+    if (dateStr && typeof dateStr === 'string' && dateStr.includes('-')) {
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+    }
+    return dateStr;
+  }
+
   async sendFamily(family){
     const newFamily = structuredClone(family);
     delete newFamily.id;
+
+    newFamily.birth_date = this.formatDateToApi(newFamily.birth_date);
+
     const request = {
       'newFamily': newFamily
     };
-  
+
     const response = await post('/families', request);
-  
+
     if (response.ok){
-  
-      this.families.value.push({...response.data});
+      const addedFamily = {...response.data};
+      addedFamily.birth_date = this.formatDateToUser(addedFamily.birth_date);
+      
+      this.families.value.push(addedFamily);
   
       showPopup('Sucesso', 'Enviou nova família');
     } else {
@@ -93,6 +121,9 @@ class familyManager {
     const response = await get(`/families?${queryString}`);
 
     if (response.ok){
+      response.data.forEach(family => {
+        family.birth_date = this.formatDateToUser(family.birth_date);
+      });
       this.families.value = response.data;
       return response.data;
     } else {
@@ -102,8 +133,12 @@ class familyManager {
   };
 
   async updateFamily(family){
+    const familyToUpdate = structuredClone(family);
+    
+    familyToUpdate.birth_date = this.formatDateToApi(familyToUpdate.birth_date);
+
     const request = {
-      'updatedFamily': family
+      'updatedFamily': familyToUpdate
     };
 
     const response = await put('/families', request);

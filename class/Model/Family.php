@@ -16,6 +16,7 @@ class Family extends Base\Model {
     public string $name;
     public string $cpf;
     public string $phone;
+    public string $birth_date;
     public string $notes = '';
     public string $addr_cep;
     public int $addr_number;
@@ -45,6 +46,10 @@ class Family extends Base\Model {
 
     public function set_phone($phone): void {
         $this->phone = preg_replace('/[^0-9]/','', sanitize_text_field($phone));
+    }
+
+    public function set_birth_date($birth_date): void {
+        $this->birth_date = sanitize_text_field($birth_date);
     }
 
     public function set_notes($notes): void {

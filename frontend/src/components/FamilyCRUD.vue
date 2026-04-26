@@ -15,7 +15,7 @@ const newFamily = ref({...props.family});
 // Watch for prop changes to update the internal ref
 watch(() => props.family, (newValue) => {
   newFamily.value = {...newValue};
-}, { deep: true });
+}, { deep: true, immediate: true });
 
 const periods = ref([
     { label: '1 (Janeiro a Junho)', value: 1 },
@@ -52,6 +52,11 @@ const periods = ref([
     <div class="field fullWidth">
         <p>Telefone</p>
         <InputMask v-model="newFamily.phone" mask="(99) 99999-9999" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>Data de Nascimento</p>
+        <InputMask v-model="newFamily.birth_date" mask="99/99/9999" placeholder="Ex: 01/12/1999" class="fullWidth" />
     </div>
 
     <div class="field fullWidth">

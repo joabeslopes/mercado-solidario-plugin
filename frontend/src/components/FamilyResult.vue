@@ -78,6 +78,14 @@ const deleteFamily = async (id) => {
                     <InputMask v-model="data[field]" mask="(99) 99999-9999" />
                 </template>
             </Column>
+            <Column field="birth_date" header="Data de nascimento">
+                <template #body="slotProps">
+                    {{ slotProps.data.birth_date }}
+                </template>
+                <template #editor="{ data, field }">
+                    <InputMask v-model="data[field]" mask="99/99/9999" placeholder="Ex: 01/12/1999" />
+                </template>
+            </Column>
             <Column field="addr_cep" header="CEP">
                 <template #editor="{ data, field }">
                     <InputMask v-model="data[field]" mask="99999-999" />
