@@ -20,8 +20,8 @@ async function search(family){
 
   <div class="divPage">
 
-    <div class="divSubpage blackPage borderRound">
-      <h1>Buscar famílias</h1>
+    <div class="divSubpage blackPage borderRound subpageSearch">
+      <h2>Buscar famílias</h2>
       <FamilyCRUD :family="family" @send="search" action_name="Buscar" />
     </div>
 
@@ -29,7 +29,7 @@ async function search(family){
       <Loading />
     </div>
     <div v-else class="divSubpage blackPage borderRound">
-      <h1>Resultados</h1>
+      <h2>Resultados</h2>
       <FamilyResult :families="familiesObj.families.value" />
     </div>
 

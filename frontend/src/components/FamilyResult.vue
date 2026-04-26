@@ -56,7 +56,7 @@ const deleteFamily = async (id) => {
                     <Select v-model="data[field]" :options="periods" optionLabel="label" optionValue="value" />
                 </template>
             </Column>
-            <Column field="cpf" header="CPF" sortable>
+            <Column field="cpf" header="CPF">
                 <template #editor="{ data, field }">
                     <InputMask v-model="data[field]" mask="***.***.***-99" />
                 </template>

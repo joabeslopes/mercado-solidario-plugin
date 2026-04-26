@@ -100,8 +100,8 @@ function getStatusLabel(status) {
 <template>
   <div class="divPage">
 
-    <div v-if="!selectedFamily" class="divSubpage blackPage borderRound">
-      <h1>Buscar Família para Associar</h1>
+    <div v-if="!selectedFamily" class="divSubpage blackPage borderRound subpageSearch">
+      <h2>Buscar Família para Associar</h2>
       <FamilyCRUD :family="familyFilter" @send="searchFamilies" action_name="Buscar" />
     </div>
 
@@ -109,7 +109,7 @@ function getStatusLabel(status) {
       <div v-if="loadingFamilies">
         <Loading />
       </div>
-      <div v-else class="fullWidth">
+      <div v-else class="miniSubPage fullWidth">
         <h2>Resultados</h2>
         <FamilyResult :families="familiesObj.families.value" showButton="building" @select="selectFamily" />
       </div>
@@ -117,7 +117,7 @@ function getStatusLabel(status) {
 
     <div v-else class="divSubpage blackPage borderRound">
       <Button label="Voltar para Busca" icon="pi pi-arrow-left" @click="selectedFamily = null" style="margin-bottom: 20px;" />
-      
+
       <h1>Família Selecionada</h1>
       <FamilyResult :families="[selectedFamily]" />
 
@@ -171,12 +171,12 @@ function getStatusLabel(status) {
           <label>Entidade: </label>
           <Select v-model="newEntityId" :options="entities" optionLabel="name" optionValue="id" placeholder="Selecione uma entidade" class="fullWidth" filter />
         </div>
-        
+
         <div class="field fullWidth">
           <label>Status: </label>
           <Select v-model="newStatus" :options="statusOptions" optionLabel="label" optionValue="value" class="fullWidth" />
         </div>
-        
+
         <div class="field fullWidth">
           <label>Observações: </label>
           <Textarea v-model="newNotes" rows="2" class="fullWidth" />

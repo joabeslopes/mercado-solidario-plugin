@@ -34,3 +34,10 @@ nav{
   color: #c61c8bd4;
 }
 </style>
+
+<style>
+.subpageSearch {
+  flex: unset;
+  width: 40%;
+}
+</style>

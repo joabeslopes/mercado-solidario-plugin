@@ -109,8 +109,8 @@ async function removeDependant(dependantId) {
 <template>
   <div class="divPage">
 
-    <div v-if="!selectedFamily" class="divSubpage blackPage borderRound">
-      <h1>Buscar Família para Gerenciar Dependentes</h1>
+    <div v-if="!selectedFamily" class="divSubpage blackPage borderRound subpageSearch">
+      <h2>Buscar Família para Gerenciar Dependentes</h2>
       <FamilyCRUD :family="familyFilter" @send="searchFamilies" action_name="Buscar" />
     </div>
 
@@ -118,7 +118,7 @@ async function removeDependant(dependantId) {
       <div v-if="loadingFamilies">
         <Loading />
       </div>
-      <div v-else class="fullWidth">
+      <div v-else class="miniSubPage fullWidth">
         <h2>Resultados</h2>
         <FamilyResult :families="familiesObj.families.value" showButton="users" @select="selectFamily" />
       </div>
