@@ -40,7 +40,19 @@ const deleteFamily = async (id) => {
 
 <template>
     <div class="fullWidth" style="max-width: 100%; overflow-x: auto;">
-        <DataTable :value="families" editMode="row" v-model:editingRows="editingRows" @row-edit-save="onRowEditSave" dataKey="id" tableStyle="min-width: 50rem" scrollable>
+        <DataTable :value="families" editMode="row" v-model:editingRows="editingRows" @row-edit-save="onRowEditSave" dataKey="id" tableStyle="min-width: 40rem" scrollable>
+
+            <Column :rowEditor="true" bodyStyle="text-align:center"></Column>
+
+            <Column header="Ações" style="width: 15%">
+                <template #body="slotProps">
+                    <div class="flex gapActions">
+                        <Button v-if="showButton" :icon="addedButtonIcon" severity="success" text rounded @click="emit('select', slotProps.data)" title="Associar" />
+                        <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteFamily(slotProps.data.id)" title="Deletar" />
+                    </div>
+                </template>
+            </Column>
+
             <Column field="name" header="Nome responsável" sortable>
                 <template #editor="{ data, field }">
                     <InputText v-model="data[field]" />
@@ -84,17 +96,6 @@ const deleteFamily = async (id) => {
             <Column field="notes" header="Obs." style="min-width: 20rem">
                 <template #editor="{ data, field }">
                     <Textarea v-model="data[field]" rows="3" style="resize: vertical" />
-                </template>
-            </Column>
-
-            <Column :rowEditor="true" style="width: 10%; min-width: 8rem" bodyStyle="text-align:center"></Column>
-
-            <Column header="Ações" style="width: 15%">
-                <template #body="slotProps">
-                    <div class="flex gapActions">
-                        <Button v-if="showButton" :icon="addedButtonIcon" severity="success" text rounded @click="emit('select', slotProps.data)" title="Associar" />
-                        <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteFamily(slotProps.data.id)" title="Deletar" />
-                    </div>
                 </template>
             </Column>
         </DataTable>
