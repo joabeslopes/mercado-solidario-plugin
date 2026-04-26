@@ -11,8 +11,8 @@ class familyDependantManager {
     }
   }
 
-  async addDependant(familyId, name, birth_date) {
-    const response = await post(`/families/${familyId}/dependants`, { name, birth_date });
+  async addDependant(familyId, name, birth_date, relation) {
+    const response = await post(`/families/${familyId}/dependants`, { name, birth_date, relation });
     if (response.ok) {
       showPopup('Sucesso', 'Dependente adicionado com sucesso');
       return response.data;

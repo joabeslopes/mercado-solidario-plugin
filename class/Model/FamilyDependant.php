@@ -17,6 +17,7 @@ class FamilyDependant extends Base\Model {
     public string $name;
     public int $family_id;
     public string $birth_date;
+    public string $relation;
 
     public function set_id($id): void {
         $this->id = (int) $id;
@@ -32,6 +33,10 @@ class FamilyDependant extends Base\Model {
 
     public function set_birth_date($birth_date): void {
         $this->birth_date = sanitize_text_field($birth_date);
+    }
+
+    public function set_relation($relation): void {
+        $this->relation = sanitize_text_field($relation);
     }
 
     public function save(): bool {
@@ -51,8 +56,17 @@ class FamilyDependant extends Base\Model {
         if ($post_id && !is_wp_error($post_id)) {
             $this->id = $post_id;
 
-            update_post_meta($post_id, 'family_id', $this->family_id);
-            update_post_meta($post_id, 'birth_date', $this->birth_date);
+            $attributes = $this->get_attributes();
+
+            foreach ($attributes as $key){
+                if ($key == 'id' || $key == 'name'){
+                    continue;
+                };
+
+                if (isset($this->$key)){
+                    update_post_meta($this->id, $key, $this->$key);
+                };
+            };
 
             return true;
         }
@@ -66,8 +80,19 @@ class FamilyDependant extends Base\Model {
 
         $dependant->set_id($id);
         $dependant->set_name($post->post_title);
-        $dependant->set_family_id((int) get_post_meta($id, 'family_id', true));
-        $dependant->set_birth_date(get_post_meta($id, 'birth_date', true));
+
+        $attributes = $dependant->get_attributes();
+
+        foreach ($attributes as $key){
+            if ($key == 'id' || $key == 'name'){
+                continue;
+            };
+
+            $method_name = 'set_' . $key;
+            if (method_exists($dependant, $method_name)) {
+                $dependant->$method_name(get_post_meta($id, $key, true));
+            };
+        };
 
         return $dependant;
     }
@@ -129,19 +154,20 @@ class FamilyDependant extends Base\Model {
     public function post(WP_REST_Request $request): WP_REST_Response {
         $family_id = $request->get_param('family_id');
         $data = $request->get_params();
-        
+
         if (!$family_id) {
             return $this->error_response('family_id é obrigatório', 400);
         }
 
         if (!isset($data['name']) || !isset($data['birth_date'])) {
-            return $this->error_response('name e birth_date são obrigatórios', 400);
+            return $this->error_response('Nome e nascimento são obrigatórios', 400);
         }
 
         $dependant = new FamilyDependant();
         $dependant->set_family_id($family_id);
         $dependant->set_name($data['name']);
         $dependant->set_birth_date($data['birth_date']);
+        $dependant->set_relation($data['relation']);
 
         if ($dependant->save()) {
             return $this->success_response($dependant);
@@ -173,6 +199,9 @@ class FamilyDependant extends Base\Model {
         }
         if (isset($data['birth_date'])) {
             $dependant->set_birth_date($data['birth_date']);
+        }
+        if (isset($data['relation'])) {
+            $dependant->set_relation($data['relation']);
         }
 
         if ($dependant->save()) {

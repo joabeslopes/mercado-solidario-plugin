@@ -21,6 +21,7 @@ const editingRows = ref([]);
 
 const newName = ref('');
 const newBirthDate = ref(null);
+const newRelation = ref('');
 
 async function searchFamilies(filter) {
   loadingFamilies.value = true;
@@ -74,7 +75,7 @@ function formatDateForDisplay(dateStr) {
 async function addDependant() {
   if (!newName.value || !newBirthDate.value) return;
   const formattedDate = formatDateForApi(newBirthDate.value);
-  const result = await familyDependantManager.addDependant(selectedFamily.value.id, newName.value, formattedDate);
+  const result = await familyDependantManager.addDependant(selectedFamily.value.id, newName.value, formattedDate, newRelation.value);
   if (result) {
     await loadDependants();
     newName.value = '';
@@ -87,7 +88,8 @@ const onRowEditSave = async (event) => {
     const formattedDate = formatDateForApi(newData.birth_date);
     const dataToUpdate = {
         name: newData.name,
-        birth_date: formattedDate
+        birth_date: formattedDate,
+        relation: newData.relation
     };
     const success = await familyDependantManager.updateDependant(selectedFamily.value.id, newData.id, dataToUpdate);
     if (success) {
@@ -138,6 +140,14 @@ async function removeDependant(dependantId) {
       </div>
       <div v-else class="fullWidth">
         <DataTable :value="dependants" editMode="row" v-model:editingRows="editingRows" @row-edit-save="onRowEditSave" dataKey="id" tableStyle="min-width: 50rem">
+
+          <Column :rowEditor="true" bodyStyle="text-align:center"></Column>
+          <Column header="Ações" style="width: 10%">
+            <template #body="slotProps">
+              <Button icon="pi pi-trash" severity="danger" text rounded @click="removeDependant(slotProps.data.id)" title="Remover Dependente" />
+            </template>
+          </Column>
+
           <Column field="name" header="Nome">
             <template #editor="{ data, field }">
               <InputText v-model="data[field]" class="fullWidth" />
@@ -153,11 +163,9 @@ async function removeDependant(dependantId) {
             </template>
           </Column>
 
-          <Column :rowEditor="true" style="width: 10%; min-width: 8rem" bodyStyle="text-align:center"></Column>
-
-          <Column header="Ações" style="width: 10%">
-            <template #body="slotProps">
-              <Button icon="pi pi-trash" severity="danger" text rounded @click="removeDependant(slotProps.data.id)" title="Remover Dependente" />
+          <Column field="relation" header="Relação">
+            <template #editor="{ data, field }">
+              <InputText v-model="data[field]" class="fullWidth" placeholder="Ex: filho, marido, etc." />
             </template>
           </Column>
         </DataTable>
@@ -175,6 +183,11 @@ async function removeDependant(dependantId) {
         <div class="field fullWidth">
           <label>Data de Nascimento: </label>
           <InputMask v-model="newBirthDate" mask="99/99/9999" class="fullWidth" placeholder="Ex: 01/12/1999" />
+        </div>
+
+        <div class="field fullWidth">
+          <label>Relação: </label>
+          <InputText v-model="newRelation" class="fullWidth" placeholder="Ex: filho, marido, etc."/>
         </div>
 
         <Button label="Adicionar Dependente" @click="addDependant" :disabled="!newName || !newBirthDate" class="fullWidth" />
