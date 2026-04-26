@@ -19,7 +19,8 @@ watch(() => props.family, (newValue) => {
 
 const periods = ref([
     { label: '1 (Janeiro a Junho)', value: 1 },
-    { label: '2 (Julho a Dezembro)', value: 2 }
+    { label: '2 (Julho a Dezembro)', value: 2 },
+    { label: 'Todos', value: '' }
 ]);
 
 </script>
