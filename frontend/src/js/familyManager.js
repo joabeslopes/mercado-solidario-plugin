@@ -81,7 +81,9 @@ class familyManager {
         const isNull = value === null || value === undefined;
 
         if (!isEmpty && !isNull){
-          value = value.replace(/[.,-\/]/g, '');
+          if (typeof value === 'string'){
+            value = value.replace(/[.,-\/]/g, '');
+          };
           params.append(key, value);
         };
       });
