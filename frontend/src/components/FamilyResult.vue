@@ -10,8 +10,10 @@ import Button from 'primevue/button';
 import Textarea from 'primevue/textarea';
 import familiesObj from '../js/familyManager';
 
-const props = defineProps(['families', 'showSelect']);
+const props = defineProps(['families', 'showButton']);
 const emit = defineEmits(['select']);
+
+const addedButtonIcon = `pi pi-${props.showButton}`;
 
 const editingRows = ref([]);
 
@@ -90,7 +92,7 @@ const deleteFamily = async (id) => {
             <Column header="Ações" style="width: 15%">
                 <template #body="slotProps">
                     <div class="flex gapActions">
-                        <Button v-if="showSelect" icon="pi pi-building" severity="success" text rounded @click="emit('select', slotProps.data)" title="Associar" />
+                        <Button v-if="showButton" :icon="addedButtonIcon" severity="success" text rounded @click="emit('select', slotProps.data)" title="Associar" />
                         <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteFamily(slotProps.data.id)" title="Deletar" />
                     </div>
                 </template>

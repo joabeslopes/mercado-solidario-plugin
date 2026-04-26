@@ -111,7 +111,7 @@ function getStatusLabel(status) {
       </div>
       <div v-else class="fullWidth">
         <h2>Resultados</h2>
-        <FamilyResult :families="familiesObj.families.value" :showSelect="true" @select="selectFamily" />
+        <FamilyResult :families="familiesObj.families.value" showButton="building" @select="selectFamily" />
       </div>
     </div>
 
