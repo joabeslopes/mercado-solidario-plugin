@@ -38,11 +38,13 @@ class Family extends Base\Model {
     }
 
     public function set_cpf($cpf): void {
-        $this->cpf = sanitize_text_field($cpf);
+        $sanit_cpf = strtoupper( sanitize_text_field($cpf) );
+        $sanit_cpf = preg_replace('/[^A-Z0-9]/','', $sanit_cpf);
+        $this->cpf = $sanit_cpf;
     }
 
     public function set_phone($phone): void {
-        $this->phone = sanitize_text_field($phone);
+        $this->phone = preg_replace('/[^0-9]/','', sanitize_text_field($phone));
     }
 
     public function set_notes($notes): void {
@@ -50,7 +52,7 @@ class Family extends Base\Model {
     }
 
     public function set_addr_cep($cep): void {
-        $this->addr_cep = sanitize_text_field($cep);
+        $this->addr_cep = preg_replace('/[^0-9]/','', sanitize_text_field($cep));
     }
 
     public function set_addr_number($addr_number): void {
