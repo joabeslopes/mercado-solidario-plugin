@@ -1,63 +1,91 @@
 <script setup>
-import { ref, defineEmits, defineProps } from 'vue';
-import familiesObj from '../js/familyManager';
+import { ref, defineEmits, defineProps, watch } from 'vue';
+import InputText from 'primevue/inputtext';
+import InputMask from 'primevue/inputmask';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
+import Button from 'primevue/button';
+import InputNumber from 'primevue/inputnumber';
 
 const props = defineProps(['family', 'action_name']);
 const emit = defineEmits(['send']);
 
 const newFamily = ref({...props.family});
 
-function numericInput(evt){
-  const property = evt.target.name;
-  newFamily.value[property] = newFamily.value[property].replace(/[^0-9]/g,'');
-};
+// Watch for prop changes to update the internal ref
+watch(() => props.family, (newValue) => {
+  newFamily.value = {...newValue};
+}, { deep: true });
 
-function alphaNumericInput(evt){
-  const property = evt.target.name;
-  newFamily.value[property] = newFamily.value[property].replace(/[^a-z0-9]/gi,'').toUpperCase();
-};
+const periods = ref([
+    { label: '1 (Janeiro a Junho)', value: 1 },
+    { label: '2 (Julho a Dezembro)', value: 2 }
+]);
 
 </script>
 
 <template>
 
-  <div class="divSubpage borderRound singleFamily">
+  <div class="divSubpage borderRound fullWidth">
 
-    <p>Nome responsável</p>
-    <input v-model="newFamily.name" name="name" />
-    <p>Ano</p>
-    <input v-model="newFamily.year" name="year" @input="numericInput" />
-    <p>Período</p>
-    <select v-model="newFamily.period" name="period">
-      <option value=''></option>
-      <option value=1>1 (Janeiro a Junho)</option>
-      <option value=2>2 (Julho a Dezembro)</option>
-    </select>
-    <p>CPF</p>
-    <input v-model="newFamily.cpf" name="cpf" @input="alphaNumericInput" />
-    <p>Telefone</p>
-    <input v-model="newFamily.phone" name="phone" @input="numericInput" />
-    <p>CEP</p>
-    <input v-model="newFamily.addr_cep" name="addr_cep" @input="numericInput" />
-    <p>Número da casa</p>
-    <input v-model="newFamily.addr_number" name="addr_number" @input="numericInput" />
-    <p>Complemento do endereço</p>
-    <input v-model="newFamily.addr_compl" name="addr_compl" />
-    <p>Observações</p>
-    <textarea v-model="newFamily.notes" name="notes" />
+    <div class="field fullWidth">
+        <p>Nome responsável</p>
+        <InputText v-model="newFamily.name" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>Ano</p>
+        <InputNumber v-model="newFamily.year" :useGrouping="false" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>Período</p>
+        <Select v-model="newFamily.period" :options="periods" optionLabel="label" optionValue="value" placeholder="Selecione o período" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>CPF</p>
+        <InputMask v-model="newFamily.cpf" mask="***.***.***-99" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>Telefone</p>
+        <InputMask v-model="newFamily.phone" mask="(99) 99999-9999" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>CEP</p>
+        <InputMask v-model="newFamily.addr_cep" mask="99999-999" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>Número da casa</p>
+        <InputNumber v-model="newFamily.addr_number" :useGrouping="false" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>Complemento do endereço</p>
+        <InputText v-model="newFamily.addr_compl" class="fullWidth" />
+    </div>
+
+    <div class="field fullWidth">
+        <p>Observações</p>
+        <Textarea v-model="newFamily.notes" rows="3" class="fullWidth" />
+    </div>
+
     <p></p>
-    <button class="submitButton borderRound" @click="emit('send', newFamily)">{{props.action_name}}</button>
+    <Button :label="props.action_name" @click="emit('send', newFamily)" class="submitButton borderRound familyActionButton" />
 
   </div>
 
 </template>
 
 <style scoped>
-  input, textarea {
-    width: 100%;
+  .field {
+    margin-bottom: 1rem;
   }
 
-  .singleFamily{
-    width: 80%;
+  .familyActionButton{
+    width: 15%;
   }
 </style>

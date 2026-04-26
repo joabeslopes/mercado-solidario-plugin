@@ -1,33 +1,109 @@
 <script setup>
-import { defineProps } from 'vue';
+import { defineProps, ref, defineEmits } from 'vue';
+import DataTable from 'primevue/datatable';
+import Column from 'primevue/column';
+import InputText from 'primevue/inputtext';
+import InputMask from 'primevue/inputmask';
+import InputNumber from 'primevue/inputnumber';
+import Select from 'primevue/select';
+import Button from 'primevue/button';
+import Textarea from 'primevue/textarea';
 import familiesObj from '../js/familyManager';
 
-const props = defineProps(['family']);
+const props = defineProps(['families', 'showSelect']);
+const emit = defineEmits(['select']);
+
+const editingRows = ref([]);
+
+const periods = ref([
+    { label: '1 (Janeiro a Junho)', value: 1 },
+    { label: '2 (Julho a Dezembro)', value: 2 }
+]);
+
+const onRowEditSave = async (event) => {
+    let { newData, index } = event;
+    const success = await familiesObj.updateFamily(newData);
+    if (success) {
+        props.families[index] = newData;
+    }
+};
+
+const deleteFamily = async (id) => {
+    if (confirm('Tem certeza que deseja deletar esta família?')) {
+        await familiesObj.deleteFamily(id);
+    }
+};
 
 </script>
 
 <template>
-    <div class="divSubpage">
-        <p>
-            Nome responsável: {{ family.name }}
-        </p>
-        <p>
-            Ano: {{ family.year }}
-        </p>
-        <p>
-            Período: {{ family.period }}
-        </p>
-        <p>
-            CPF: {{ family.cpf }}
-        </p>
-        <p>
-            Telefone: {{ family.phone }}
-        </p>
-        <p>
-            CEP: {{ family.addr_cep }}
-        </p>
-        <p>
-            Observações: {{ family.notes }}
-        </p>
+    <div class="fullWidth" style="max-width: 100%; overflow-x: auto;">
+        <DataTable :value="families" editMode="row" v-model:editingRows="editingRows" @row-edit-save="onRowEditSave" dataKey="id" tableStyle="min-width: 50rem" scrollable>
+            <Column field="name" header="Nome responsável" sortable>
+                <template #editor="{ data, field }">
+                    <InputText v-model="data[field]" />
+                </template>
+            </Column>
+            <Column field="year" header="Ano" sortable>
+                <template #editor="{ data, field }">
+                    <InputNumber v-model="data[field]" :useGrouping="false" />
+                </template>
+            </Column>
+            <Column field="period" header="Período" sortable>
+                <template #editor="{ data, field }">
+                    <Select v-model="data[field]" :options="periods" optionLabel="label" optionValue="value" />
+                </template>
+            </Column>
+            <Column field="cpf" header="CPF" sortable>
+                <template #editor="{ data, field }">
+                    <InputMask v-model="data[field]" mask="***.***.***-99" />
+                </template>
+            </Column>
+            <Column field="phone" header="Telefone">
+                <template #editor="{ data, field }">
+                    <InputMask v-model="data[field]" mask="(99) 99999-9999" />
+                </template>
+            </Column>
+            <Column field="addr_cep" header="CEP">
+                <template #editor="{ data, field }">
+                    <InputMask v-model="data[field]" mask="99999-999" />
+                </template>
+            </Column>
+            <Column field="addr_number" header="Nº">
+                <template #editor="{ data, field }">
+                    <InputNumber v-model="data[field]" :useGrouping="false" />
+                </template>
+            </Column>
+            <Column field="addr_compl" header="Compl.">
+                <template #editor="{ data, field }">
+                    <InputText v-model="data[field]" />
+                </template>
+            </Column>
+            <Column field="notes" header="Obs." style="min-width: 20rem">
+                <template #editor="{ data, field }">
+                    <Textarea v-model="data[field]" rows="3" style="resize: vertical" />
+                </template>
+            </Column>
+
+            <Column :rowEditor="true" style="width: 10%; min-width: 8rem" bodyStyle="text-align:center"></Column>
+
+            <Column header="Ações" style="width: 15%">
+                <template #body="slotProps">
+                    <div class="flex gapActions">
+                        <Button v-if="showSelect" icon="pi pi-check" severity="success" text rounded @click="emit('select', slotProps.data)" title="Selecionar" />
+                        <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteFamily(slotProps.data.id)" title="Deletar" />
+                    </div>
+                </template>
+            </Column>
+        </DataTable>
     </div>
 </template>
+
+<style scoped>
+.flex {
+    display: flex;
+}
+.gapActions {
+    gap: 0.5rem;
+}
+</style>

@@ -7,6 +7,7 @@
     <nav class="borderRound">
       <RouterLink to="/crud">Cadastro</RouterLink>
       <RouterLink to="/search">Pesquisa</RouterLink>
+      <RouterLink to="/relation">Relações</RouterLink>
     </nav>
 
     <RouterView />

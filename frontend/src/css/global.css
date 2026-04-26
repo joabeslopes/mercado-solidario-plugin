@@ -2,6 +2,15 @@
     display: flex;
     gap: 20px;
     width: 100%;
+<<<<<<< HEAD
+=======
+}
+
+@media (max-width: 768px) {
+    .divPage{
+        flex-direction: column;
+    }
+>>>>>>> fa167f1 (adiciona EntityFamily no frontend, utiliza PrimeVue nas paginas das famílias)
 }
 
 a {
