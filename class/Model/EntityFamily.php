@@ -204,7 +204,7 @@ class EntityFamily extends Base\Model {
         $entity_family = new EntityFamily();
 
         $entity_family->set_family_id($family_id);
-        $entity_family->set_entity_id($family_id);
+        $entity_family->set_entity_id($entity_id);
         $entity_family->set_status($data['status']);
         $entity_family->set_notes($data['notes']);
 
