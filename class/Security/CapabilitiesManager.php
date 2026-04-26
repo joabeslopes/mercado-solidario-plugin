@@ -21,6 +21,7 @@ class CapabilitiesManager {
     public static string $supplier = 'ms_supplier';
     public static string $reports = 'ms_reports';
     public static string $entity = 'ms_entity';
+    public static string $entityfamily = 'ms_entity_family';
 
     public array $caps = [];
 
@@ -51,7 +52,8 @@ class CapabilitiesManager {
             'families' => [
                 self::$default,
                 self::$families,
-                self::$entity
+                self::$entity,
+                self::$entityfamily
             ],
             'admin' => [
                 self::$default,
@@ -61,7 +63,8 @@ class CapabilitiesManager {
                 self::$stock,
                 self::$supplier,
                 self::$reports,
-                self::$entity
+                self::$entity,
+                self::$entityfamily
             ]
         ];
 
