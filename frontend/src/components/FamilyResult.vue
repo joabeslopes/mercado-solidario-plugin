@@ -90,7 +90,7 @@ const deleteFamily = async (id) => {
             <Column header="Ações" style="width: 15%">
                 <template #body="slotProps">
                     <div class="flex gapActions">
-                        <Button v-if="showSelect" icon="pi pi-check" severity="success" text rounded @click="emit('select', slotProps.data)" title="Selecionar" />
+                        <Button v-if="showSelect" icon="pi pi-building" severity="success" text rounded @click="emit('select', slotProps.data)" title="Associar" />
                         <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteFamily(slotProps.data.id)" title="Deletar" />
                     </div>
                 </template>
