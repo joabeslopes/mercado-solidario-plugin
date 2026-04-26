@@ -40,4 +40,10 @@ nav{
   flex: unset;
   width: 40%;
 }
+
+@media (max-width: 768px) {
+    .subpageSearch{
+      width: 100%;
+    }
+}
 </style>
