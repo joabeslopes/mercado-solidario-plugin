@@ -66,8 +66,10 @@ class familyManager {
       this.families.value.push(addedFamily);
   
       showPopup('Sucesso', 'Enviou nova família');
+      return addedFamily;
     } else {
       showPopup('Erro', response.message);
+      return null;
     };
   
   };

@@ -8,14 +8,23 @@ import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
 
 const props = defineProps(['family', 'action_name']);
-const emit = defineEmits(['send']);
+const emit = defineEmits(['send', 'update:family']);
 
 const newFamily = ref({...props.family});
 
 // Watch for prop changes to update the internal ref
 watch(() => props.family, (newValue) => {
-  newFamily.value = {...newValue};
+  const currentStr = JSON.stringify(newFamily.value);
+  const newStr = JSON.stringify(newValue);
+  if (currentStr !== newStr) {
+    newFamily.value = {...newValue};
+  }
 }, { deep: true, immediate: true });
+
+// Emit internal changes to parent
+watch(newFamily, (newValue) => {
+  emit('update:family', newValue);
+}, { deep: true });
 
 const periods = ref([
     { label: '1 (Janeiro a Junho)', value: 1 },
@@ -80,7 +89,7 @@ const periods = ref([
     </div>
 
     <p></p>
-    <Button :label="props.action_name" @click="emit('send', newFamily)" class="submitButton borderRound familyActionButton" />
+    <Button v-if="props.action_name" :label="props.action_name" @click="emit('send', newFamily)" class="submitButton borderRound familyActionButton" />
 
   </div>
 
