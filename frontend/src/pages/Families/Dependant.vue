@@ -116,7 +116,7 @@ async function saveDependants(newList) {
       <div v-if="loadingFamilies">
         <Loading />
       </div>
-      <div v-else class="miniSubPage blackPage fullWidth">
+      <div v-else class="miniSubPage fullWidth">
         <h2>Resultados</h2>
         <FamilyResult :families="familiesObj.families.value" showButton="users" @select="selectFamily" />
       </div>
