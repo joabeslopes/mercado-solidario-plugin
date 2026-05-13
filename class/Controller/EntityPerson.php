@@ -7,14 +7,14 @@ use Mercado_Solidario\Model;
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
 
-class EntityFamily extends Base\Controller {
-    public static string $post_type = MERCADO_SOLIDARIO_POST_PREFIX.'entity_family';
+class EntityPerson extends Base\Controller {
+    public static string $post_type = MERCADO_SOLIDARIO_POST_PREFIX.'entity_person';
     public function __construct() {
 
-        $this->model = new Model\EntityFamily();
+        $this->model = new Model\EntityPerson();
         add_action('init', [$this, 'register_post_type']);
 
-        add_action('rest_api_init', [$this, 'register_family_relations']);
+        add_action('rest_api_init', [$this, 'register_person_relations']);
     }
 
     public function register_post_type() {
@@ -22,8 +22,8 @@ class EntityFamily extends Base\Controller {
             self::$post_type,
             [
                 'labels' => [
-                    'name' => 'Relações Família-Entidade',
-                    'singular_name' => 'Relação Família-Entidade',
+                    'name' => 'Relações Pessoa-Entidade',
+                    'singular_name' => 'Relação Pessoa-Entidade',
                 ],
                 'public' => false,
                 'show_ui' => false,
@@ -33,10 +33,10 @@ class EntityFamily extends Base\Controller {
         );
     }
 
-    public function register_family_relations() {
+    public function register_person_relations() {
         register_rest_route(
             MERCADO_SOLIDARIO_REST_NAMESPACE,
-            '/' . self::get_base_route(Families::class) . '/(?P<family_id>\d+)/entities',
+            '/persons/(?P<person_id>\d+)/entities',
             [
                 'methods' => 'GET',
                 'callback' => [ $this->model, 'get' ],
@@ -46,7 +46,7 @@ class EntityFamily extends Base\Controller {
 
         register_rest_route(
             MERCADO_SOLIDARIO_REST_NAMESPACE,
-            '/' . self::get_base_route(Families::class) . '/(?P<family_id>\d+)/entities',
+            '/persons/(?P<person_id>\d+)/entities',
             [
                 'methods' => 'POST',
                 'callback' => [ $this->model, 'post' ],
@@ -56,7 +56,7 @@ class EntityFamily extends Base\Controller {
 
         register_rest_route(
             MERCADO_SOLIDARIO_REST_NAMESPACE,
-            '/' . self::get_base_route(Families::class) . '/(?P<family_id>\d+)/entities/(?P<entity_id>\d+)',
+            '/persons/(?P<person_id>\d+)/entities/(?P<entity_id>\d+)',
             [
                 'methods' => 'PUT',
                 'callback' => [ $this->model, 'put' ],
@@ -66,7 +66,7 @@ class EntityFamily extends Base\Controller {
 
         register_rest_route(
             MERCADO_SOLIDARIO_REST_NAMESPACE,
-            '/' . self::get_base_route(Families::class) . '/(?P<family_id>\d+)/entities/(?P<entity_id>\d+)',
+            '/persons/(?P<person_id>\d+)/entities/(?P<entity_id>\d+)',
             [
                 'methods' => 'DELETE',
                 'callback' => [ $this->model, 'delete' ],

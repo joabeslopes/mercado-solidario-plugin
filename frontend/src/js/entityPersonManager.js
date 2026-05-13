@@ -1,9 +1,9 @@
 import { get, post, del, put } from './myApiClient';
 import showPopup from './myPopup';
 
-class entityFamilyManager {
-  async getFamilyEntities(familyId) {
-    const response = await get(`/families/${familyId}/entities`);
+class entityPersonManager {
+  async getPersonEntities(personId) {
+    const response = await get(`/persons/${personId}/entities`);
     if (response.ok) {
       return response.data;
     } else {
@@ -11,8 +11,8 @@ class entityFamilyManager {
     }
   }
 
-  async addFamilyEntity(familyId, entityId, status = 'planned', notes = '') {
-    const response = await post(`/families/${familyId}/entities`, { family_id: familyId, entity_id: entityId, status, notes });
+  async addPersonEntity(personId, entityId, status = 'planned', notes = '') {
+    const response = await post(`/persons/${personId}/entities`, { person_id: personId, entity_id: entityId, status, notes });
     if (response.ok) {
       showPopup('Sucesso', 'Entidade associada com sucesso');
       return response.data;
@@ -22,8 +22,8 @@ class entityFamilyManager {
     }
   }
 
-  async updateFamilyEntity(familyId, entityId, data) {
-    const response = await put(`/families/${familyId}/entities/${entityId}`, data);
+  async updatePersonEntity(personId, entityId, data) {
+    const response = await put(`/persons/${personId}/entities/${entityId}`, data);
     if (response.ok) {
       showPopup('Sucesso', 'Relação atualizada com sucesso');
       return true;
@@ -33,8 +33,8 @@ class entityFamilyManager {
     }
   }
 
-  async removeFamilyEntity(familyId, entityId) {
-    const response = await del(`/families/${familyId}/entities/${entityId}`, { family_id: familyId, entity_id: entityId });
+  async removePersonEntity(personId, entityId) {
+    const response = await del(`/persons/${personId}/entities/${entityId}`, { person_id: personId, entity_id: entityId });
     if (response.ok) {
       showPopup('Sucesso', 'Associação removida com sucesso');
       return true;
@@ -45,4 +45,4 @@ class entityFamilyManager {
   }
 }
 
-export default new entityFamilyManager();
+export default new entityPersonManager();

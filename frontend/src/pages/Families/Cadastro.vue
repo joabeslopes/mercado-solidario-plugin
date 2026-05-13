@@ -5,6 +5,7 @@ import FamilyDependantCRUD from '../../components/FamilyDependantCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import familyDependantManager from '../../js/familyDependantManager';
 import Button from 'primevue/button';
+import showPopup from '../../js/myPopup';
 
 const family = ref(familiesObj.getEmptyFamily());
 const dependants = ref([]);
@@ -21,10 +22,24 @@ function formatDateForApi(dateStr) {
 }
 
 async function createFamily(){
+  // 1. Validate titular data (basic check)
+  if (!family.value.name || !family.value.cpf || !family.value.phone) {
+    showPopup('Erro', 'Por favor, preencha os dados obrigatórios do titular (Nome, CPF e Telefone).');
+    return;
+  }
+
+  // 2. Validate dependants
+  const invalidDependant = dependants.value.some(d => !d.relation || d.relation.trim() === '');
+  if (invalidDependant) {
+    showPopup('Erro', 'Todos os dependentes devem ter o campo "Relação" preenchido.');
+    return;
+  }
+
+  // 3. Save family (titular)
   const newFamily = await familiesObj.sendFamily(family.value);
   
   if (newFamily && newFamily.id) {
-    // Add dependants if any were filled
+    // 4. Save dependants
     for (const d of dependants.value) {
       const formattedDate = formatDateForApi(d.birth_date);
       await familyDependantManager.addDependant(newFamily.id, d.name, formattedDate, d.relation);
@@ -47,7 +62,7 @@ async function createFamily(){
         Preencha os dados da família e adicione dependentes. Ao final, clique em "Criar".
       </p>
 
-      <div style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
+      <div style="display: flex; flex-direction: column; gap: 20px; width: 100%; align-items: center;">
         <!-- Conditionally hides internal button by omitting action_name -->
         <FamilyCRUD 
           :family="family" 
