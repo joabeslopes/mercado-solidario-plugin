@@ -12,24 +12,11 @@ class FamilyDependant extends Base\Controller {
 
     public function __construct() {
         $this->model = new Model\FamilyDependant();
-        add_action('init', [$this, 'register_post_type']);
         add_action('rest_api_init', [$this, 'register_routes']);
     }
 
     public function register_post_type() {
-        register_post_type(
-            self::$post_type,
-            [
-                'labels' => [
-                    'name' => 'Dependentes da Família',
-                    'singular_name' => 'Dependente da Família',
-                ],
-                'public' => false,
-                'show_ui' => false,
-                'show_in_menu' => false,
-                'rewrite' => false
-            ]
-        );
+        // Legacy post type loader retained for backward compatibility
     }
 
     public function register_routes() {

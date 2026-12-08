@@ -36,6 +36,7 @@ Handle database operations and data manipulation.
 - `class/REST` contains REST API route definitions. Register WordPress REST API endpoints.
 - `class/Security` contains security-related classes. Handle capabilities management.
 - `class/Base` contains base classes for inheritance. Abstract base classes for common functionality.
+- `class/Database` contains database management classes. Handles creation and management of custom database tables.
 - The backend creates routes in Wordpress REST API.
 - The REST request flow is Router > Controller > Model, with body and response in json.
 - The capabilities of each page are defined in the class `CapabilitiesManager`.
@@ -48,7 +49,7 @@ Handle database operations and data manipulation.
 - Use namespaces on the PSR-4 standard.
 - Separate frontend and backend logic.
 - Naming convention is `snake_case`.
-- Use wordpress post system insted of creating new tables.
+- Use wordpress post system for default entities, but dedicated custom database tables (with ms__ prefix) for high-complexity models like families and dependants.
 
 # External guides
 

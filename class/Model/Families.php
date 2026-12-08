@@ -1,74 +1,108 @@
 <?php
 
 namespace Mercado_Solidario\Model;
-use Mercado_Solidario\Controller;
 use Mercado_Solidario\Base;
+use Mercado_Solidario\Database\DatabaseManager;
 use WP_REST_Response;
 use WP_REST_Request;
-use WP_Query;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
 
 class Families extends Base\Model {
 
-    private function search_family(WP_Query | null $query): ?array {
-
-        if ($query === null){
-            return null;
-        };
-
-        if ($query->have_posts()) {
-            $result = [];
-            $posts = $query->get_posts();
-            foreach ($posts as $post) {
-                $result[] = (array) Family::build_from_post($post);
-            };
-
-            return $result;
-
-        } else {
-            return null;
-        };
+    public static function get_table_name(): string {
+        return DatabaseManager::get_families_table_name();
     }
 
-    public function build_query(array $search, $relation = 'AND'): ?WP_Query {
-        if (empty($search)){
+    public function search_family(array $search, string $relation = 'AND'): ?array {
+        if (empty($search)) {
             return null;
-        };
+        }
 
-        $args = [];
+        global $wpdb;
+        $table_name = self::get_table_name();
+
+        $relation = strtoupper($relation) === 'OR' ? 'OR' : 'AND';
+        $where_clauses = [];
+        $values = [];
 
         foreach ($search as $field_name => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
 
-            if ( $value === null || $value === '') continue;
+            switch ($field_name) {
+                case 'id':
+                    $where_clauses[] = 'id = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'name':
+                    $where_clauses[] = 'name LIKE %s';
+                    $values[] = '%' . $wpdb->esc_like(sanitize_text_field($value)) . '%';
+                    break;
+                case 'year':
+                    $where_clauses[] = 'year = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'period':
+                    $where_clauses[] = 'period = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'cpf':
+                    $sanit_cpf = strtoupper(sanitize_text_field($value));
+                    $sanit_cpf = preg_replace('/[^A-Z0-9]/', '', $sanit_cpf);
+                    $where_clauses[] = 'cpf = %s';
+                    $values[] = $sanit_cpf;
+                    break;
+                case 'phone':
+                    $sanit_phone = preg_replace('/[^0-9]/', '', sanitize_text_field($value));
+                    $where_clauses[] = 'phone = %s';
+                    $values[] = $sanit_phone;
+                    break;
+                case 'birth_date':
+                    $where_clauses[] = 'birth_date = %s';
+                    $values[] = sanitize_text_field($value);
+                    break;
+                case 'addr_cep':
+                    $sanit_cep = preg_replace('/[^0-9]/', '', sanitize_text_field($value));
+                    $where_clauses[] = 'addr_cep = %s';
+                    $values[] = $sanit_cep;
+                    break;
+                case 'addr_number':
+                    $where_clauses[] = 'addr_number = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'addr_compl':
+                    $where_clauses[] = 'addr_compl = %s';
+                    $values[] = sanitize_text_field($value);
+                    break;
+                case 'notes':
+                    $where_clauses[] = 'notes LIKE %s';
+                    $values[] = '%' . $wpdb->esc_like(sanitize_text_field($value)) . '%';
+                    break;
+            }
+        }
 
-            match ($field_name) {
-                'id'   => $args['p'] = intval($value),
-
-                'name' => $args['s'] = sanitize_text_field($value),
-
-                default => $args['meta_query'][] = [
-                    'key'     => $field_name,
-                    'value'   => sanitize_text_field($value),
-                    'compare' => '='
-                ]
-            };
-        };
-
-        if (!empty($args['meta_query'])){
-            $args['meta_query']['relation'] = $relation;
-        };
-
-        if (empty($args)){
+        if (empty($where_clauses)) {
             return null;
-        } else {
-            $args['post_type'] = Controller\Families::$post_type;
-            $args['posts_per_page'] = -1;
-            $args['post_status'] = 'publish';
+        }
 
-            return new WP_Query($args);
-        };
+        $where_sql = implode(" {$relation} ", $where_clauses);
+        $query = $wpdb->prepare("SELECT * FROM {$table_name} WHERE {$where_sql} ORDER BY id DESC", $values);
+
+        $rows = $wpdb->get_results($query, \ARRAY_A);
+
+        if (empty($rows)) {
+            return null;
+        }
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[] = (array) Family::build_from_db($row);
+        }
+
+        return $result;
     }
 
     private function build_search_array( WP_REST_Request $request ): array {
@@ -95,7 +129,7 @@ class Families extends Base\Model {
             return $this->error_response('Dados inválidos', 400);
         };
 
-        $families = $this->search_family($this->build_query($search) );
+        $families = $this->search_family($search);
 
         if ($families) {
             return $this->success_response($families);
@@ -115,12 +149,12 @@ class Families extends Base\Model {
 
         $family->fill_from_array($new_family);
 
-        // Pesquisa por dados pessoais
+        // Pesquisa por dados pessoais (CPF ou Telefone)
         $search = [
             'cpf' => $family->cpf,
             'phone' => $family->phone
         ];
-        $existing_family = $this->search_family( $this->build_query($search, 'OR') );
+        $existing_family = $this->search_family( $search, 'OR' );
         if ($existing_family){
             return $this->error_response('Família já cadastrada');
         };
@@ -131,7 +165,7 @@ class Families extends Base\Model {
             'addr_number' => $family->addr_number,
             'addr_compl' => $family->addr_compl,
         ];
-        $existing_family = $this->search_family( $this->build_query($search) );
+        $existing_family = $this->search_family( $search, 'AND' );
         if ($existing_family){
             return $this->error_response('Família já cadastrada');
         };
@@ -150,9 +184,19 @@ class Families extends Base\Model {
             return $this->error_response('Faltou informar a família', 400);
         };
 
-        $response = wp_delete_post( $family_id, true );
+        $family_id = (int) $family_id;
 
-        if ($response){
+        global $wpdb;
+        $families_table = self::get_table_name();
+        $dependants_table = FamilyDependant::get_table_name();
+
+        // Delete associated dependants first
+        $wpdb->delete($dependants_table, ['family_id' => $family_id], ['%d']);
+
+        // Delete family
+        $response = $wpdb->delete($families_table, ['id' => $family_id], ['%d']);
+
+        if ($response !== false && $response > 0){
             return $this->success_response();
         } else {
             return $this->error_response('Não foi possível deletar');
@@ -163,17 +207,15 @@ class Families extends Base\Model {
     public function put( WP_REST_Request $request ): WP_REST_Response {
         $updated_family = $request['updatedFamily'];
 
-        if(!$updated_family){
+        if(!$updated_family || empty($updated_family['id'])){
             return $this->error_response('Dados inválidos', 400);
         };
 
-        $post = get_post($updated_family['id']);
+        $family = Family::get_by_id((int) $updated_family['id']);
 
-        if($post == null){
+        if($family == null){
             return $this->error_response('Dados inválidos', 400);
         };
-
-        $family = Family::build_from_post($post);
 
         $family->fill_from_array($updated_family);
 

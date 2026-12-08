@@ -15,7 +15,6 @@ class Families extends Base\Controller{
 
         $this->model = new Model\Families();
 
-        add_action('init', [$this, 'load_post_type']);
         $this->register('get');
         $this->register('post');
         $this->register('delete');
@@ -23,9 +22,7 @@ class Families extends Base\Controller{
     }
 
     public function load_post_type(){
-        register_post_type(self::$post_type, [
-            'public' => false
-        ]);
+        // Legacy post type loader retained for backward compatibility
     }
 
 };
