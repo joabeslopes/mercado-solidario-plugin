@@ -2,6 +2,7 @@
 
 namespace Mercado_Solidario\Model;
 use Mercado_Solidario\Base;
+use Mercado_Solidario\Database\DatabaseManager;
 use WP_Post;
 
 // don't call the file directly
@@ -97,11 +98,10 @@ class Family extends Base\Model {
     }
 
     public static function get_by_id(int $id): ?Family {
-        global $wpdb;
         $table_name = Families::get_table_name();
-        $row = $wpdb->get_row(
-            $wpdb->prepare("SELECT * FROM {$table_name} WHERE id = %d", $id),
-            \ARRAY_A
+        $row = DatabaseManager::get_row(
+            "SELECT * FROM {$table_name} WHERE id = %d",
+            [$id]
         );
 
         if (!$row) {
@@ -115,9 +115,6 @@ class Family extends Base\Model {
         if ( empty($this->year) || empty($this->period) || !isset($this->name) || $this->name === '' || !isset($this->cpf) || $this->cpf === '' || !isset($this->phone) || $this->phone === '' || !isset($this->addr_cep) || $this->addr_cep === '' || empty($this->addr_number) ){
             return false;
         };
-
-        global $wpdb;
-        $table_name = Families::get_table_name();
 
         $data = [
             'year'        => $this->year,
@@ -135,24 +132,22 @@ class Family extends Base\Model {
         $format = ['%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s'];
 
         if (isset($this->id) && $this->id > 0) {
-            $result = $wpdb->update(
-                $table_name,
+            return DatabaseManager::update(
+                Families::TABLE_NAME,
                 $data,
                 ['id' => $this->id],
                 $format,
                 ['%d']
             );
-
-            return $result !== false;
         } else {
-            $result = $wpdb->insert(
-                $table_name,
+            $insert_id = DatabaseManager::insert(
+                Families::TABLE_NAME,
                 $data,
                 $format
             );
 
-            if ($result !== false) {
-                $this->set_id($wpdb->insert_id);
+            if ($insert_id !== false) {
+                $this->set_id($insert_id);
                 return true;
             }
         }

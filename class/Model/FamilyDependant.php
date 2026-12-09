@@ -12,14 +12,42 @@ defined( 'ABSPATH' ) || die;
 
 class FamilyDependant extends Base\Model {
 
+    public const TABLE_NAME = 'family_dependants';
+
     public int $id;
     public string $name;
     public int $family_id;
     public string $birth_date = '';
     public string $relation = '';
 
+    public function __construct() {
+        register_activation_hook(
+            MERCADO_SOLIDARIO_DIR . 'mercado-solidario.php',
+            [$this, 'create_table']
+        );
+    }
+
     public static function get_table_name(): string {
-        return DatabaseManager::get_dependants_table_name();
+        return DatabaseManager::get_table_name(self::TABLE_NAME);
+    }
+
+    public static function create_table(): void {
+        $columns = [
+            'id bigint(20) unsigned NOT NULL auto_increment',
+            'family_id bigint(20) unsigned NOT NULL',
+            'name varchar(255) NOT NULL',
+            'birth_date varchar(20) NOT NULL DEFAULT \'\'',
+            'relation varchar(100) NOT NULL DEFAULT \'\'',
+            'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
+            'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
+        ];
+
+        $keys = [
+            'PRIMARY KEY  (id)',
+            'KEY family_id (family_id)'
+        ];
+
+        DatabaseManager::create_table(self::TABLE_NAME, $columns, $keys);
     }
 
     public function set_id($id): void {
@@ -86,9 +114,6 @@ class FamilyDependant extends Base\Model {
             return false;
         }
 
-        global $wpdb;
-        $table_name = self::get_table_name();
-
         $data = [
             'family_id'  => $this->family_id,
             'name'       => $this->name,
@@ -99,24 +124,22 @@ class FamilyDependant extends Base\Model {
         $format = ['%d', '%s', '%s', '%s'];
 
         if (isset($this->id) && $this->id > 0) {
-            $result = $wpdb->update(
-                $table_name,
+            return DatabaseManager::update(
+                self::TABLE_NAME,
                 $data,
                 ['id' => $this->id],
                 $format,
                 ['%d']
             );
-
-            return $result !== false;
         } else {
-            $result = $wpdb->insert(
-                $table_name,
+            $insert_id = DatabaseManager::insert(
+                self::TABLE_NAME,
                 $data,
                 $format
             );
 
-            if ($result !== false) {
-                $this->set_id($wpdb->insert_id);
+            if ($insert_id !== false) {
+                $this->set_id($insert_id);
                 return true;
             }
         }
@@ -125,12 +148,11 @@ class FamilyDependant extends Base\Model {
     }
 
     public function get_by_family(int $family_id): array {
-        global $wpdb;
         $table_name = self::get_table_name();
 
-        $rows = $wpdb->get_results(
-            $wpdb->prepare("SELECT * FROM {$table_name} WHERE family_id = %d ORDER BY id ASC", $family_id),
-            \ARRAY_A
+        $rows = DatabaseManager::get_results(
+            "SELECT * FROM {$table_name} WHERE family_id = %d ORDER BY id ASC",
+            [$family_id]
         );
 
         $result = [];
@@ -144,12 +166,11 @@ class FamilyDependant extends Base\Model {
     }
 
     public function get_by_id(int $id): ?self {
-        global $wpdb;
         $table_name = self::get_table_name();
 
-        $row = $wpdb->get_row(
-            $wpdb->prepare("SELECT * FROM {$table_name} WHERE id = %d", $id),
-            \ARRAY_A
+        $row = DatabaseManager::get_row(
+            "SELECT * FROM {$table_name} WHERE id = %d",
+            [$id]
         );
 
         if ($row) {
@@ -259,9 +280,7 @@ class FamilyDependant extends Base\Model {
             return $this->error_response('Dependente não pertence a esta família', 403);
         }
 
-        global $wpdb;
-        $table_name = self::get_table_name();
-        $result = $wpdb->delete($table_name, ['id' => (int) $dependant_id], ['%d']);
+        $result = DatabaseManager::delete(self::TABLE_NAME, ['id' => (int) $dependant_id], ['%d']);
 
         if ($result !== false && $result > 0) {
             return $this->success_response('Dependente excluído com sucesso');

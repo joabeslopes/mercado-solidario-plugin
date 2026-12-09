@@ -7,31 +7,50 @@ defined( 'ABSPATH' ) || die;
 
 class DatabaseManager {
 
-    public const FAMILIES_TABLE = 'ms__families';
-    public const DEPENDANTS_TABLE = 'ms__family_dependants';
+    public const PREFIX = 'ms_';
 
-    public function __construct() {
-        register_activation_hook(
-            MERCADO_SOLIDARIO_DIR . 'mercado-solidario.php',
-            [$this, 'create_tables']
-        );
-    }
-
-    public static function get_families_table_name(): string {
-        global $wpdb;
-        return $wpdb->prefix . self::FAMILIES_TABLE;
-    }
-
-    public static function get_dependants_table_name(): string {
-        global $wpdb;
-        return $wpdb->prefix . self::DEPENDANTS_TABLE;
-    }
-
-    public function create_tables(): void {
+    /**
+     * Get the full table name including WordPress prefix and plugin prefix (ms_)
+     */
+    public static function get_table_name(string $table): string {
         global $wpdb;
 
-        $families_table = self::get_families_table_name();
-        $dependants_table = self::get_dependants_table_name();
+        if (str_starts_with($table, $wpdb->prefix . self::PREFIX)) {
+            return $table;
+        }
+
+        if (str_starts_with($table, self::PREFIX)) {
+            return $wpdb->prefix . $table;
+        }
+
+        return $wpdb->prefix . self::PREFIX . $table;
+    }
+
+    /**
+     * Check if a table exists in the database
+     */
+    public static function table_exists(string $table): bool {
+        global $wpdb;
+        $table_name = self::get_table_name($table);
+
+        return $wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $table_name)) === $table_name;
+    }
+
+    /**
+     * Create table using dbDelta if it does not already exist
+     *
+     * @param string $table Table name or suffix
+     * @param array $columns Column definitions
+     * @param array $keys Indexes/keys definitions
+     */
+    public static function create_table(string $table, array $columns, array $keys = []): bool {
+        global $wpdb;
+
+        $table_name = self::get_table_name($table);
+
+        if (self::table_exists($table_name)) {
+            return false;
+        }
 
         $charset_collate = $wpdb->get_charset_collate();
 
@@ -39,46 +58,103 @@ class DatabaseManager {
             require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         }
 
-        // Check if families table exists, create if not
-        if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $families_table)) !== $families_table) {
-            $sql = "CREATE TABLE {$families_table} (
-                id bigint(20) unsigned NOT NULL auto_increment,
-                year int(4) NOT NULL,
-                period tinyint(2) NOT NULL,
-                name varchar(255) NOT NULL,
-                cpf varchar(20) NOT NULL,
-                phone varchar(20) NOT NULL,
-                birth_date varchar(20) NOT NULL DEFAULT '',
-                notes text,
-                addr_cep varchar(10) NOT NULL,
-                addr_number int(11) NOT NULL,
-                addr_compl varchar(100) NOT NULL DEFAULT '',
-                created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                PRIMARY KEY  (id),
-                KEY cpf (cpf),
-                KEY phone (phone),
-                KEY year_period (year, period)
-            ) {$charset_collate};";
+        $lines = array_merge($columns, $keys);
+        $definition = implode(",\n            ", $lines);
 
-            dbDelta($sql);
+        $sql = "CREATE TABLE {$table_name} (\n            {$definition}\n        ) {$charset_collate};";
+
+        dbDelta($sql);
+
+        return true;
+    }
+
+    /**
+     * Insert a row into the table
+     */
+    public static function insert(string $table, array $data, array $format = []): int|false {
+        global $wpdb;
+        $table_name = self::get_table_name($table);
+
+        $result = $wpdb->insert($table_name, $data, !empty($format) ? $format : null);
+
+        if ($result !== false) {
+            return (int) $wpdb->insert_id;
         }
 
-        // Check if family dependants table exists, create if not
-        if ($wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $dependants_table)) !== $dependants_table) {
-            $sql = "CREATE TABLE {$dependants_table} (
-                id bigint(20) unsigned NOT NULL auto_increment,
-                family_id bigint(20) unsigned NOT NULL,
-                name varchar(255) NOT NULL,
-                birth_date varchar(20) NOT NULL DEFAULT '',
-                relation varchar(100) NOT NULL DEFAULT '',
-                created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                PRIMARY KEY  (id),
-                KEY family_id (family_id)
-            ) {$charset_collate};";
+        return false;
+    }
 
-            dbDelta($sql);
+    /**
+     * Update rows in the table
+     */
+    public static function update(string $table, array $data, array $where, array $format = [], array $where_format = []): bool {
+        global $wpdb;
+        $table_name = self::get_table_name($table);
+
+        $result = $wpdb->update(
+            $table_name,
+            $data,
+            $where,
+            !empty($format) ? $format : null,
+            !empty($where_format) ? $where_format : null
+        );
+
+        return $result !== false;
+    }
+
+    /**
+     * Delete rows from the table
+     */
+    public static function delete(string $table, array $where, array $where_format = []): int|false {
+        global $wpdb;
+        $table_name = self::get_table_name($table);
+
+        return $wpdb->delete($table_name, $where, !empty($where_format) ? $where_format : null);
+    }
+
+    /**
+     * Get a single row
+     */
+    public static function get_row(string $query, array $params = []): ?array {
+        global $wpdb;
+
+        if (!empty($params)) {
+            $query = $wpdb->prepare($query, $params);
         }
+
+        $row = $wpdb->get_row($query, \ARRAY_A);
+
+        return !empty($row) ? $row : null;
+    }
+
+    /**
+     * Get multiple rows
+     */
+    public static function get_results(string $query, array $params = []): array {
+        global $wpdb;
+
+        if (!empty($params)) {
+            $query = $wpdb->prepare($query, $params);
+        }
+
+        $results = $wpdb->get_results($query, \ARRAY_A);
+
+        return !empty($results) ? $results : [];
+    }
+
+    /**
+     * Escape string for LIKE query
+     */
+    public static function esc_like(string $text): string {
+        global $wpdb;
+        return $wpdb->esc_like($text);
+    }
+
+    /**
+     * Prepare a query
+     */
+    public static function prepare(string $query, ...$args): string {
+        global $wpdb;
+        return $wpdb->prepare($query, ...$args);
     }
 }

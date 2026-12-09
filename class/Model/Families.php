@@ -11,8 +11,44 @@ defined( 'ABSPATH' ) || die;
 
 class Families extends Base\Model {
 
+    public const TABLE_NAME = 'families';
+
+    public function __construct() {
+        register_activation_hook(
+            MERCADO_SOLIDARIO_DIR . 'mercado-solidario.php',
+            [$this, 'create_table']
+        );
+    }
+
     public static function get_table_name(): string {
-        return DatabaseManager::get_families_table_name();
+        return DatabaseManager::get_table_name(self::TABLE_NAME);
+    }
+
+    public static function create_table(): void {
+        $columns = [
+            'id bigint(20) unsigned NOT NULL auto_increment',
+            'year int(4) NOT NULL',
+            'period tinyint(2) NOT NULL',
+            'name varchar(255) NOT NULL',
+            'cpf varchar(20) NOT NULL',
+            'phone varchar(20) NOT NULL',
+            'birth_date varchar(20) NOT NULL DEFAULT \'\'',
+            'notes text',
+            'addr_cep varchar(10) NOT NULL',
+            'addr_number int(11) NOT NULL',
+            'addr_compl varchar(100) NOT NULL DEFAULT \'\'',
+            'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
+            'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
+        ];
+
+        $keys = [
+            'PRIMARY KEY  (id)',
+            'KEY cpf (cpf)',
+            'KEY phone (phone)',
+            'KEY year_period (year, period)'
+        ];
+
+        DatabaseManager::create_table(self::TABLE_NAME, $columns, $keys);
     }
 
     public function search_family(array $search, string $relation = 'AND'): ?array {
@@ -20,9 +56,7 @@ class Families extends Base\Model {
             return null;
         }
 
-        global $wpdb;
         $table_name = self::get_table_name();
-
         $relation = strtoupper($relation) === 'OR' ? 'OR' : 'AND';
         $where_clauses = [];
         $values = [];
@@ -39,7 +73,7 @@ class Families extends Base\Model {
                     break;
                 case 'name':
                     $where_clauses[] = 'name LIKE %s';
-                    $values[] = '%' . $wpdb->esc_like(sanitize_text_field($value)) . '%';
+                    $values[] = '%' . DatabaseManager::esc_like(sanitize_text_field($value)) . '%';
                     break;
                 case 'year':
                     $where_clauses[] = 'year = %d';
@@ -79,7 +113,7 @@ class Families extends Base\Model {
                     break;
                 case 'notes':
                     $where_clauses[] = 'notes LIKE %s';
-                    $values[] = '%' . $wpdb->esc_like(sanitize_text_field($value)) . '%';
+                    $values[] = '%' . DatabaseManager::esc_like(sanitize_text_field($value)) . '%';
                     break;
             }
         }
@@ -89,9 +123,9 @@ class Families extends Base\Model {
         }
 
         $where_sql = implode(" {$relation} ", $where_clauses);
-        $query = $wpdb->prepare("SELECT * FROM {$table_name} WHERE {$where_sql} ORDER BY id DESC", $values);
+        $query = "SELECT * FROM {$table_name} WHERE {$where_sql} ORDER BY id DESC";
 
-        $rows = $wpdb->get_results($query, \ARRAY_A);
+        $rows = DatabaseManager::get_results($query, $values);
 
         if (empty($rows)) {
             return null;
@@ -186,15 +220,11 @@ class Families extends Base\Model {
 
         $family_id = (int) $family_id;
 
-        global $wpdb;
-        $families_table = self::get_table_name();
-        $dependants_table = FamilyDependant::get_table_name();
-
         // Delete associated dependants first
-        $wpdb->delete($dependants_table, ['family_id' => $family_id], ['%d']);
+        DatabaseManager::delete(FamilyDependant::TABLE_NAME, ['family_id' => $family_id], ['%d']);
 
         // Delete family
-        $response = $wpdb->delete($families_table, ['id' => $family_id], ['%d']);
+        $response = DatabaseManager::delete(self::TABLE_NAME, ['id' => $family_id], ['%d']);
 
         if ($response !== false && $response > 0){
             return $this->success_response();
