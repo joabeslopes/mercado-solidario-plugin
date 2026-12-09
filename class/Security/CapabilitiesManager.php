@@ -9,20 +9,20 @@ class CapabilitiesManager {
     // Roles
     public string $role_checkin = 'ms_checkin';
     public string $role_checkout = 'ms_checkout';
-    public string $role_families = 'ms_families';
+    public string $role_family = 'ms_family';
     public string $role_admin = 'ms_admin';
 
     // Capabilities
     public static string $checkin = 'ms_checkin';
     public static string $checkout = 'ms_checkout';
-    public static string $families = 'ms_families';
+    public static string $family = 'ms_family';
     public static string $default = 'ms_default';
     public static string $stock = 'ms_stock';
     public static string $supplier = 'ms_supplier';
     public static string $reports = 'ms_reports';
     public static string $entity = 'ms_entity';
     public static string $entityperson = 'ms_entity_person';
-    public static string $familydependant = 'ms_family_dependant';
+    public static string $familyperson = 'ms_family_person';
 
     public array $caps = [];
 
@@ -38,7 +38,6 @@ class CapabilitiesManager {
                 'publish_posts' => true,
                 'edit_posts' => true
             ],
-
             'checkin' => [
                 self::$default,
                 self::$checkin,
@@ -50,24 +49,24 @@ class CapabilitiesManager {
                 self::$checkout,
                 self::$stock
             ],
-            'families' => [
+            'family' => [
                 self::$default,
-                self::$families,
+                self::$family,
                 self::$entity,
                 self::$entityperson,
-                self::$familydependant
+                self::$familyperson
             ],
             'admin' => [
                 self::$default,
                 self::$checkin,
                 self::$checkout,
-                self::$families,
+                self::$family,
                 self::$stock,
                 self::$supplier,
                 self::$reports,
                 self::$entity,
                 self::$entityperson,
-                self::$familydependant
+                self::$familyperson
             ]
         ];
 
@@ -109,10 +108,10 @@ class CapabilitiesManager {
         );
 
         add_role(
-            $this->role_families,
+            $this->role_family,
             'Mercado Solidario Famílias',
             array_fill_keys(
-                $this->caps['families'],
+                $this->caps['family'],
                 true
             ) + $this->caps['wordpress']
         );
@@ -139,7 +138,7 @@ class CapabilitiesManager {
 
         remove_role( $this->role_checkin );
         remove_role( $this->role_checkout );
-        remove_role( $this->role_families );
+        remove_role( $this->role_family );
         remove_role( $this->role_admin );
 
         $wp_adm_role = get_role('administrator');

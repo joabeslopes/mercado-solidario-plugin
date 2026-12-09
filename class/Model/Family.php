@@ -3,24 +3,58 @@
 namespace Mercado_Solidario\Model;
 use Mercado_Solidario\Base;
 use Mercado_Solidario\Database\DatabaseManager;
-use WP_Post;
+use WP_REST_Response;
+use WP_REST_Request;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
 
 class Family extends Base\Model {
 
+    public const TABLE_NAME = 'family';
+
     public int $id;
     public int $year;
     public int $period;
-    public string $name;
-    public string $cpf;
-    public string $phone;
-    public string $birth_date = '';
     public string $notes = '';
     public string $addr_cep;
     public int $addr_number;
     public string $addr_compl = '';
+
+    public function __construct() {
+        new Person();
+        register_activation_hook(
+            MERCADO_SOLIDARIO_DIR . 'mercado-solidario.php',
+            [$this, 'create_table']
+        );
+    }
+
+    public static function get_table_name(): string {
+        return DatabaseManager::get_table_name(self::TABLE_NAME);
+    }
+
+    public static function create_table(): void {
+        Person::create_table();
+
+        $columns = [
+            'id bigint(20) unsigned NOT NULL auto_increment',
+            'year int(4) NOT NULL',
+            'period tinyint(2) NOT NULL',
+            'notes text',
+            'addr_cep varchar(10) NOT NULL',
+            'addr_number int(11) NOT NULL',
+            'addr_compl varchar(100) NOT NULL DEFAULT \'\'',
+            'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
+            'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
+        ];
+
+        $keys = [
+            'PRIMARY KEY (id)',
+            'KEY year_period (year, period)'
+        ];
+
+        DatabaseManager::create_table(self::TABLE_NAME, $columns, $keys);
+    }
 
     public function set_id($id): void {
         $this->id = (int) sanitize_text_field((string) $id);
@@ -34,30 +68,12 @@ class Family extends Base\Model {
         $this->period = (int) sanitize_text_field((string) $period);
     }
 
-    public function set_name($name): void {
-        $this->name = sanitize_text_field($name ?? '');
-    }
-
-    public function set_cpf($cpf): void {
-        $sanit_cpf = strtoupper( sanitize_text_field($cpf ?? '') );
-        $sanit_cpf = preg_replace('/[^A-Z0-9]/','', $sanit_cpf);
-        $this->cpf = $sanit_cpf;
-    }
-
-    public function set_phone($phone): void {
-        $this->phone = preg_replace('/[^0-9]/','', sanitize_text_field($phone ?? ''));
-    }
-
-    public function set_birth_date($birth_date): void {
-        $this->birth_date = sanitize_text_field($birth_date ?? '');
-    }
-
     public function set_notes($notes): void {
         $this->notes = sanitize_text_field($notes ?? '');
     }
 
     public function set_addr_cep($cep): void {
-        $this->addr_cep = preg_replace('/[^0-9]/','', sanitize_text_field($cep ?? ''));
+        $this->addr_cep = preg_replace('/[^0-9]/', '', sanitize_text_field($cep ?? ''));
     }
 
     public function set_addr_number($addr_number): void {
@@ -68,37 +84,23 @@ class Family extends Base\Model {
         $this->addr_compl = sanitize_text_field($addr_compl ?? '');
     }
 
+    public function fill_from_array(array $data): void {
+        foreach ($data as $key => $value) {
+            $method_name = 'set_' . $key;
+            if (method_exists($this, $method_name)) {
+                $this->$method_name($value);
+            }
+        }
+    }
+
     public static function build_from_db(object|array $row): Family {
         $family = new Family();
         $family->fill_from_array((array) $row);
         return $family;
     }
 
-    public static function build_from_post(WP_Post $post): Family {
-        $family = new Family();
-        $id = $post->ID;
-
-        $family->set_id($id);
-        $family->set_name($post->post_title);
-
-        $attributes = $family->get_attributes();
-
-        foreach ($attributes as $key){
-            if ($key == 'id' || $key == 'name'){
-                continue;
-            };
-
-            $method_name = 'set_' . $key;
-            if (method_exists($family, $method_name)) {
-                $family->$method_name(get_post_meta($id, $key, true));
-            };
-        };
-
-        return $family;
-    }
-
     public static function get_by_id(int $id): ?Family {
-        $table_name = Families::get_table_name();
+        $table_name = self::get_table_name();
         $row = DatabaseManager::get_row(
             "SELECT * FROM {$table_name} WHERE id = %d",
             [$id]
@@ -112,28 +114,24 @@ class Family extends Base\Model {
     }
 
     public function save(): bool {
-        if ( empty($this->year) || empty($this->period) || !isset($this->name) || $this->name === '' || !isset($this->cpf) || $this->cpf === '' || !isset($this->phone) || $this->phone === '' || !isset($this->addr_cep) || $this->addr_cep === '' || empty($this->addr_number) ){
+        if (empty($this->year) || empty($this->period) || !isset($this->addr_cep) || $this->addr_cep === '' || empty($this->addr_number)) {
             return false;
-        };
+        }
 
         $data = [
             'year'        => $this->year,
             'period'      => $this->period,
-            'name'        => $this->name,
-            'cpf'         => $this->cpf,
-            'phone'       => $this->phone,
-            'birth_date'  => $this->birth_date ?? '',
             'notes'       => $this->notes ?? '',
             'addr_cep'    => $this->addr_cep,
             'addr_number' => $this->addr_number,
             'addr_compl'  => $this->addr_compl ?? '',
         ];
 
-        $format = ['%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s'];
+        $format = ['%d', '%d', '%s', '%s', '%d', '%s'];
 
         if (isset($this->id) && $this->id > 0) {
             return DatabaseManager::update(
-                Families::TABLE_NAME,
+                self::TABLE_NAME,
                 $data,
                 ['id' => $this->id],
                 $format,
@@ -141,7 +139,7 @@ class Family extends Base\Model {
             );
         } else {
             $insert_id = DatabaseManager::insert(
-                Families::TABLE_NAME,
+                self::TABLE_NAME,
                 $data,
                 $format
             );
@@ -155,14 +153,288 @@ class Family extends Base\Model {
         return false;
     }
 
-    public function fill_from_array(array $data): void {
-        foreach ($data as $key => $value) {
-            $method_name = 'set_' . $key;
+    public function search_family(array $search, string $relation = 'AND'): ?array {
+        if (empty($search)) {
+            return null;
+        }
 
-            if (method_exists($this, $method_name)) {
-                $this->$method_name($value);
-            };
-        };
+        $table_name = self::get_table_name();
+        $fp_table = FamilyPerson::get_table_name();
+        $person_table = Person::get_table_name();
+
+        $relation = strtoupper($relation) === 'OR' ? 'OR' : 'AND';
+        $where_clauses = [];
+        $values = [];
+
+        foreach ($search as $field_name => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            switch ($field_name) {
+                case 'id':
+                    $where_clauses[] = 'f.id = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'year':
+                    $where_clauses[] = 'f.year = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'period':
+                    $where_clauses[] = 'f.period = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'addr_cep':
+                    $sanit_cep = preg_replace('/[^0-9]/', '', sanitize_text_field($value));
+                    $where_clauses[] = 'f.addr_cep = %s';
+                    $values[] = $sanit_cep;
+                    break;
+                case 'addr_number':
+                    $where_clauses[] = 'f.addr_number = %d';
+                    $values[] = (int) $value;
+                    break;
+                case 'addr_compl':
+                    $where_clauses[] = 'f.addr_compl = %s';
+                    $values[] = sanitize_text_field($value);
+                    break;
+                case 'notes':
+                    $where_clauses[] = 'f.notes LIKE %s';
+                    $values[] = '%' . DatabaseManager::esc_like(sanitize_text_field($value)) . '%';
+                    break;
+                case 'name':
+                    $where_clauses[] = 'p.name LIKE %s';
+                    $values[] = '%' . DatabaseManager::esc_like(sanitize_text_field($value)) . '%';
+                    break;
+                case 'cpf':
+                    $sanit_cpf = strtoupper(sanitize_text_field($value));
+                    $sanit_cpf = preg_replace('/[^A-Z0-9]/', '', $sanit_cpf);
+                    $where_clauses[] = 'p.cpf = %s';
+                    $values[] = $sanit_cpf;
+                    break;
+                case 'phone':
+                    $sanit_phone = preg_replace('/[^0-9]/', '', sanitize_text_field($value));
+                    $where_clauses[] = 'p.phone = %s';
+                    $values[] = $sanit_phone;
+                    break;
+            }
+        }
+
+        if (empty($where_clauses)) {
+            return null;
+        }
+
+        $where_sql = implode(" {$relation} ", $where_clauses);
+        
+        // Join with Principal Person so search works and returns titular data
+        $query = "
+            SELECT f.*, p.name, p.cpf, p.phone, p.birth_date, p.id as person_id
+            FROM {$table_name} f
+            LEFT JOIN {$fp_table} fp ON f.id = fp.family_id AND fp.relation = 'Principal'
+            LEFT JOIN {$person_table} p ON fp.person_id = p.id
+            WHERE {$where_sql}
+            ORDER BY f.id DESC
+        ";
+
+        $rows = DatabaseManager::get_results($query, $values);
+
+        return !empty($rows) ? $rows : null;
     }
 
+    private function build_search_array(WP_REST_Request $request): array {
+        $allowed = ['id', 'year', 'period', 'notes', 'addr_cep', 'addr_number', 'addr_compl', 'name', 'cpf', 'phone'];
+        $search = [];
+
+        foreach ($allowed as $field_name) {
+            $value = $request->get_param($field_name);
+            if ($value !== null && $value !== '') {
+                $search[$field_name] = $value;
+            }
+        }
+
+        return $search;
+    }
+
+    public function get(WP_REST_Request $request): WP_REST_Response {
+        $search = $this->build_search_array($request);
+
+        if (empty($search)) {
+            return $this->error_response('Parâmetros de busca insuficientes', 400);
+        }
+
+        $relation = $request->get_param('relation') ?: 'AND';
+        $families = $this->search_family($search, $relation);
+
+        if ($families) {
+            return $this->success_response($families);
+        } else {
+            return $this->error_response('Nenhuma família encontrada', 404);
+        }
+    }
+
+    public function post(WP_REST_Request $request): WP_REST_Response {
+        $data = $request->get_json_params();
+        $family_data = $data['newFamily'] ?? $data;
+
+        // Check persons array
+        $persons_data = $family_data['persons'] ?? [];
+        if (empty($persons_data) || !is_array($persons_data)) {
+            return $this->error_response('Dados de pessoas da família são obrigatórios', 400);
+        }
+
+        // Identify principal person
+        $principal_data = null;
+        foreach ($persons_data as $p) {
+            if (($p['relation'] ?? '') === 'Principal') {
+                $principal_data = $p;
+                break;
+            }
+        }
+        if (!$principal_data) {
+            $principal_data = $persons_data[0];
+            $principal_data['relation'] = 'Principal';
+        }
+
+        // Validate Principal person mandatory fields
+        if (empty($principal_data['name']) || empty($principal_data['cpf']) || empty($principal_data['phone'])) {
+            return $this->error_response('Nome, CPF e Telefone são obrigatórios para a pessoa Principal', 400);
+        }
+
+        // Check if Principal person already exists by CPF
+        $existing_person = Person::find_by_cpf($principal_data['cpf']);
+        if ($existing_person) {
+            return $this->error_response('Já existe uma pessoa cadastrada com este CPF', 500);
+        }
+
+        // Create Family record
+        $family = new self();
+        $family->set_year($family_data['year'] ?? date('Y'));
+        $family->set_period($family_data['period'] ?? 1);
+        $family->set_addr_cep($family_data['addr_cep'] ?? '');
+        $family->set_addr_number($family_data['addr_number'] ?? '');
+        $family->set_addr_compl($family_data['addr_compl'] ?? '');
+        $family->set_notes($family_data['notes'] ?? '');
+
+        if (!$family->save()) {
+            return $this->error_response('Não foi possível salvar os dados da família', 500);
+        }
+
+        // Create Principal Person
+        $person = new Person();
+        $person->set_name($principal_data['name']);
+        $person->set_cpf($principal_data['cpf']);
+        $person->set_phone($principal_data['phone']);
+        $person->set_birth_date($principal_data['birth_date'] ?? '');
+
+        if (!$person->save()) {
+            // rollback family if person fails
+            DatabaseManager::delete(self::TABLE_NAME, ['id' => $family->id], ['%d']);
+            return $this->error_response('Não foi possível salvar a pessoa principal', 500);
+        }
+
+        // Link via FamilyPerson
+        $fp = new FamilyPerson();
+        $fp->set_family_id($family->id);
+        $fp->set_person_id($person->id);
+        $fp->set_relation('Principal');
+        $fp->save();
+
+        // Create and link all additional family members
+        foreach ($persons_data as $member_data) {
+            // Skip principal person (already created)
+            if (($member_data['relation'] ?? '') === 'Principal' || $member_data === $principal_data) {
+                continue;
+            }
+
+            if (empty($member_data['name'])) {
+                continue;
+            }
+
+            $member_person = null;
+            if (!empty($member_data['cpf'])) {
+                $member_person = Person::find_by_cpf($member_data['cpf']);
+            }
+
+            if (!$member_person) {
+                $member_person = new Person();
+                $member_person->set_name($member_data['name']);
+                if (!empty($member_data['cpf'])) $member_person->set_cpf($member_data['cpf']);
+                if (!empty($member_data['phone'])) $member_person->set_phone($member_data['phone']);
+                if (!empty($member_data['birth_date'])) $member_person->set_birth_date($member_data['birth_date']);
+                $member_person->save();
+            }
+
+            if ($member_person && isset($member_person->id) && $member_person->id > 0) {
+                $fp_member = new FamilyPerson();
+                $fp_member->set_family_id($family->id);
+                $fp_member->set_person_id($member_person->id);
+                $fp_member->set_relation($member_data['relation'] ?? 'Outros');
+                $fp_member->save();
+            }
+        }
+
+        // Return combined format compatible with frontend expectations
+        $response_data = (array) $family;
+        $response_data['name'] = $person->name;
+        $response_data['cpf'] = $person->cpf;
+        $response_data['phone'] = $person->phone;
+        $response_data['birth_date'] = $person->birth_date;
+        $response_data['person_id'] = $person->id;
+
+        return $this->success_response($response_data);
+    }
+
+    public function put(WP_REST_Request $request): WP_REST_Response {
+        $raw_data = $request->get_json_params() ?? [];
+        $data = $raw_data['updatedFamily'] ?? ($raw_data['family'] ?? $raw_data);
+        $id = $request->get_param('id') ?? ($data['id'] ?? ($raw_data['id'] ?? null));
+
+        if (!$id) {
+            return $this->error_response('ID da família obrigatório', 400);
+        }
+
+        $family = self::get_by_id((int)$id);
+        if (!$family) {
+            return $this->error_response('Família não encontrada', 404);
+        }
+
+        // Update family table fields only (person fields are not modified here)
+        if (isset($data['year'])) $family->set_year($data['year']);
+        if (isset($data['period'])) $family->set_period($data['period']);
+        if (isset($data['addr_cep'])) $family->set_addr_cep($data['addr_cep']);
+        if (isset($data['addr_number'])) $family->set_addr_number($data['addr_number']);
+        if (isset($data['addr_compl'])) $family->set_addr_compl($data['addr_compl']);
+        if (isset($data['notes'])) $family->set_notes($data['notes']);
+
+        $family->save();
+
+        return $this->success_response('Família atualizada com sucesso');
+    }
+
+    public function delete(WP_REST_Request $request): WP_REST_Response {
+        $id = $request->get_param('id') ?? $request->get_json_params()['id'] ?? null;
+
+        if (!$id) {
+            return $this->error_response('ID obrigatório', 400);
+        }
+
+        $id = (int)$id;
+
+        // Cascade delete all members (deletes each Person and all their relations)
+        $members = FamilyPerson::get_by_family($id);
+        foreach ($members as $m) {
+            $person_id = is_array($m) ? ($m['person_id'] ?? null) : ($m->person_id ?? null);
+            if (!empty($person_id)) {
+                Person::delete((int)$person_id);
+            }
+        }
+
+        // Delete family record
+        $result = DatabaseManager::delete(self::TABLE_NAME, ['id' => $id], ['%d']);
+
+        if ($result !== false && $result > 0) {
+            return $this->success_response('Família e vínculos deletados com sucesso');
+        }
+
+        return $this->error_response('Não foi possível deletar a família', 500);
+    }
 }

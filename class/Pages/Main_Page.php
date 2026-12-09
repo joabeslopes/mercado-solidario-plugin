@@ -35,7 +35,7 @@ class Main_Page {
         add_action( "admin_print_scripts", [$this,'print_settings'] );
 
         // Submenus
-        new Families();
+        new Family();
         new Checkout();
         new Checkin();
         new Reports();

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import familiesObj from '../../js/familyManager';
-import familyDependantManager from '../../js/familyDependantManager';
+import familyPersonManager from '../../js/familyPersonManager';
 import entityManager from '../../js/entityManager';
 import entityPersonManager from '../../js/entityPersonManager';
 import FamilyCRUD from '../../components/FamilyCRUD.vue';
@@ -49,28 +49,26 @@ async function loadMembersData() {
   
   const members = [];
   
-  // 1. Titular
-  members.push({
-    id: selectedFamily.value.id,
-    name: selectedFamily.value.name,
-    type: 'Titular',
-    entities: [],
-    originalEntities: [],
-    loading: true
-  });
-
-  // 2. Dependentes
-  const dependants = await familyDependantManager.getDependants(selectedFamily.value.id);
-  if (dependants && dependants.length > 0) {
-    dependants.forEach(d => {
+  const allMembers = await familyPersonManager.getMembers(selectedFamily.value.id);
+  if (allMembers && allMembers.length > 0) {
+    allMembers.forEach(m => {
       members.push({
-        id: d.id,
-        name: d.name,
-        type: d.relation,
+        id: m.person_id,
+        name: m.name,
+        type: m.relation,
         entities: [],
         originalEntities: [],
         loading: true
       });
+    });
+  } else {
+    members.push({
+      id: selectedFamily.value.person_id || selectedFamily.value.id,
+      name: selectedFamily.value.name,
+      type: 'Principal',
+      entities: [],
+      originalEntities: [],
+      loading: true
     });
   }
 

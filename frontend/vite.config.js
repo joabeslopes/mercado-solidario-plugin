@@ -11,7 +11,7 @@ export default defineConfig({
       input: {
         checkin: path.resolve(__dirname, 'src/pages/Checkin/index.html'),
         checkout: path.resolve(__dirname, 'src/pages/Checkout/index.html'),
-        families: path.resolve(__dirname, 'src/pages/Families/index.html'),
+        family: path.resolve(__dirname, 'src/pages/Family/index.html'),
         reports: path.resolve(__dirname, 'src/pages/Reports/index.html')
       }
     }

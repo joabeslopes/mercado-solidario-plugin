@@ -47,11 +47,36 @@ class familyManager {
     return dateStr;
   }
 
-  async sendFamily(family){
+  async sendFamily(family, additionalMembers = []){
     const newFamily = structuredClone(family);
     delete newFamily.id;
 
-    newFamily.birth_date = this.formatDateToApi(newFamily.birth_date);
+    const formattedBirthDate = this.formatDateToApi(newFamily.birth_date);
+
+    // Build persons array with Principal as the first item
+    const persons = [
+      {
+        name: newFamily.name,
+        cpf: newFamily.cpf,
+        phone: newFamily.phone,
+        birth_date: formattedBirthDate,
+        relation: 'Principal'
+      }
+    ];
+
+    if (Array.isArray(additionalMembers)) {
+      for (const m of additionalMembers) {
+        persons.push({
+          name: m.name,
+          cpf: m.cpf || null,
+          phone: m.phone || null,
+          birth_date: this.formatDateToApi(m.birth_date),
+          relation: m.relation || 'Outros'
+        });
+      }
+    }
+
+    newFamily.persons = persons;
 
     const request = {
       'newFamily': newFamily
@@ -71,7 +96,6 @@ class familyManager {
       showPopup('Erro', response.message);
       return null;
     };
-  
   };
 
   async deleteFamily(id){
@@ -82,25 +106,19 @@ class familyManager {
     const response = await del('/families', request);
   
     if (response.ok){
-  
       for (const index in this.families.value) {
         const family = this.families.value[index];
-        
         if (family.id == id){
           this.families.value.splice(index, 1);
         };
       };
-  
       showPopup('Sucesso', 'Família deletada');
-  
     } else {
       showPopup('Erro', response.message);
     };
-  
   };
 
   async searchFamilies(filter){
-
     const params = new URLSearchParams();
 
     if (filter === null || filter === undefined || typeof filter !== 'object' || Object.keys(filter).length === 0){
@@ -136,10 +154,10 @@ class familyManager {
 
   async updateFamily(family){
     const familyToUpdate = structuredClone(family);
-    
     familyToUpdate.birth_date = this.formatDateToApi(familyToUpdate.birth_date);
 
     const request = {
+      'id': familyToUpdate.id,
       'updatedFamily': familyToUpdate
     };
 

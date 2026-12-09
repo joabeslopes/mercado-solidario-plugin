@@ -5,10 +5,10 @@ namespace Mercado_Solidario\Pages;
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
 
-class Families extends Subpage {
+class Family extends Subpage {
 
     public string $page_title = 'Famílias';
     public string $menu_title = 'Famílias';
-    public string $menu_slug = 'mercado-solidario-families';
+    public string $menu_slug = 'mercado-solidario-family';
 
 }

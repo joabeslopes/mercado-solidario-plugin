@@ -14,7 +14,6 @@ class EntityPerson extends Base\Model {
 
     public const TABLE_NAME = 'entity_person';
 
-    public int $id;
     public int $person_id;
     public int $entity_id;
     public string $status = 'planned';
@@ -35,9 +34,8 @@ class EntityPerson extends Base\Model {
 
     public static function create_table(): void {
         $columns = [
-            'id bigint(20) unsigned NOT NULL auto_increment',
-            'person_id bigint(20) unsigned NOT NULL',
             'entity_id bigint(20) unsigned NOT NULL',
+            'person_id bigint(20) unsigned NOT NULL',
             'status varchar(20) NOT NULL DEFAULT \'planned\'',
             'notes text',
             'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
@@ -45,17 +43,12 @@ class EntityPerson extends Base\Model {
         ];
 
         $keys = [
-            'PRIMARY KEY  (id)',
-            'UNIQUE KEY person_entity (person_id, entity_id)',
+            'PRIMARY KEY (entity_id, person_id)',
             'KEY person_id (person_id)',
             'KEY entity_id (entity_id)'
         ];
 
         DatabaseManager::create_table(self::TABLE_NAME, $columns, $keys);
-    }
-
-    public function set_id($id): void {
-        $this->id = (int) sanitize_text_field((string) $id);
     }
 
     public function set_person_id($person_id): void {
@@ -100,15 +93,9 @@ class EntityPerson extends Base\Model {
         $entity_person = new EntityPerson();
         $id = $post->ID;
 
-        $entity_person->set_id($id);
-
         $attributes = $entity_person->get_attributes();
 
         foreach ($attributes as $key){
-            if ($key == 'id'){
-                continue;
-            };
-
             $method_name = 'set_' . $key;
             if (method_exists($entity_person, $method_name)) {
                 $entity_person->$method_name(get_post_meta($id, $key, true));
@@ -123,37 +110,35 @@ class EntityPerson extends Base\Model {
             return false;
         }
 
-        $data = [
-            'person_id' => $this->person_id,
-            'entity_id' => $this->entity_id,
-            'status'    => $this->status ?? 'planned',
-            'notes'     => $this->notes ?? '',
-        ];
+        $existing = $this->get_by_person_and_entity($this->person_id, $this->entity_id);
 
-        $format = ['%d', '%d', '%s', '%s'];
-
-        if (isset($this->id) && $this->id > 0) {
+        if ($existing) {
             return DatabaseManager::update(
                 self::TABLE_NAME,
-                $data,
-                ['id' => $this->id],
-                $format,
-                ['%d']
-            );
+                [
+                    'status' => $this->status ?? 'planned',
+                    'notes'  => $this->notes ?? '',
+                ],
+                ['entity_id' => $this->entity_id, 'person_id' => $this->person_id],
+                ['%s', '%s'],
+                ['%d', '%d']
+            ) !== false;
         } else {
-            $insert_id = DatabaseManager::insert(
+            $data = [
+                'entity_id' => $this->entity_id,
+                'person_id' => $this->person_id,
+                'status'    => $this->status ?? 'planned',
+                'notes'     => $this->notes ?? '',
+            ];
+
+            $format = ['%d', '%d', '%s', '%s'];
+
+            return DatabaseManager::insert(
                 self::TABLE_NAME,
                 $data,
                 $format
-            );
-
-            if ($insert_id !== false) {
-                $this->set_id($insert_id);
-                return true;
-            }
+            ) !== false;
         }
-
-        return false;
     }
 
     public function get_by_person_and_entity(int $person_id, int $entity_id): ?self {
@@ -173,7 +158,7 @@ class EntityPerson extends Base\Model {
     public function get_by_person(int $person_id): array {
         $table_name = self::get_table_name();
         $rows = DatabaseManager::get_results(
-            "SELECT * FROM {$table_name} WHERE person_id = %d ORDER BY id ASC",
+            "SELECT * FROM {$table_name} WHERE person_id = %d ORDER BY created_at ASC",
             [$person_id]
         );
 
@@ -195,20 +180,20 @@ class EntityPerson extends Base\Model {
         return DatabaseManager::update(
             self::TABLE_NAME,
             ['status' => $status],
-            ['person_id' => $person_id, 'entity_id' => $entity_id],
+            ['entity_id' => $entity_id, 'person_id' => $person_id],
             ['%s'],
             ['%d', '%d']
-        );
+        ) !== false;
     }
 
     public function update_notes(int $person_id, int $entity_id, string $notes): bool {
         return DatabaseManager::update(
             self::TABLE_NAME,
             ['notes' => sanitize_text_field($notes)],
-            ['person_id' => $person_id, 'entity_id' => $entity_id],
+            ['entity_id' => $entity_id, 'person_id' => $person_id],
             ['%s'],
             ['%d', '%d']
-        );
+        ) !== false;
     }
 
     public function get(WP_REST_Request $request): WP_REST_Response {
@@ -314,7 +299,7 @@ class EntityPerson extends Base\Model {
 
         $result = DatabaseManager::delete(
             self::TABLE_NAME,
-            ['person_id' => $person_id, 'entity_id' => $entity_id],
+            ['entity_id' => $entity_id, 'person_id' => $person_id],
             ['%d', '%d']
         );
 
