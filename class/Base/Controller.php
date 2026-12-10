@@ -74,10 +74,6 @@ class Controller {
 
         $className = $ref->getShortName();
 
-        if (strtolower($className) === 'family') {
-            return 'families';
-        }
-
         return strtolower($className);
     }
 
