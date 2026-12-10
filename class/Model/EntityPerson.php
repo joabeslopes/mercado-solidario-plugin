@@ -172,6 +172,23 @@ class EntityPerson extends Base\Model {
         return $result;
     }
 
+    public function get_by_entity(int $entity_id): array {
+        $table_name = self::get_table_name();
+        $rows = DatabaseManager::get_results(
+            "SELECT * FROM {$table_name} WHERE entity_id = %d ORDER BY created_at ASC",
+            [$entity_id]
+        );
+
+        $result = [];
+        if (!empty($rows)) {
+            foreach ($rows as $row) {
+                $result[] = self::build_from_db($row);
+            }
+        }
+
+        return $result;
+    }
+
     public function update_status(int $person_id, int $entity_id, string $status): bool {
         if (!in_array($status, $this->allowed_status)) {
             return false;
@@ -199,22 +216,22 @@ class EntityPerson extends Base\Model {
     public function get(WP_REST_Request $request): WP_REST_Response {
         $person_id = $request->get_param('person_id');
         $entity_id = $request->get_param('entity_id');
-        $persons = [];
 
         if ($person_id && $entity_id) {
             $result = $this->get_by_person_and_entity((int) $person_id, (int) $entity_id);
-            $persons = $result ? (array) $result : [];
+            if ($result) {
+                return $this->success_response($result);
+            }
+            return $this->error_response('Relação não encontrada', 404);
         } elseif ($person_id) {
             $persons = $this->get_by_person((int) $person_id);
-        } else {
-            return $this->error_response('Parâmetros inválidos', 400);
-        };
-
-        if ($persons){
+            return $this->success_response($persons);
+        } elseif ($entity_id) {
+            $persons = $this->get_by_entity((int) $entity_id);
             return $this->success_response($persons);
         } else {
-            return $this->error_response('Relação não encontrada', 404);
-        };
+            return $this->error_response('Parâmetros inválidos', 400);
+        }
     }
 
     public function post(WP_REST_Request $request): WP_REST_Response {
@@ -287,8 +304,9 @@ class EntityPerson extends Base\Model {
     }
 
     public function delete(WP_REST_Request $request): WP_REST_Response {
-        $person_id = $request->get_param('person_id');
-        $entity_id = $request->get_param('entity_id');
+        $data = $request->get_json_params();
+        $person_id = $request->get_param('person_id') ?? ($data['person_id'] ?? null);
+        $entity_id = $request->get_param('entity_id') ?? ($data['entity_id'] ?? null);
 
         if (!$person_id || !$entity_id) {
             return $this->error_response('Dados inválidos: person_id e entity_id são obrigatórios', 400);

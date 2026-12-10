@@ -13,15 +13,14 @@ class EntityPerson extends Base\Controller {
     public function __construct() {
         $this->model = new Model\EntityPerson();
 
-        $collection_route = '/persons/(?P<person_id>\d+)/entities';
-        $item_route       = '/persons/(?P<person_id>\d+)/entities/(?P<entity_id>\d+)';
+        $collection_route   = '/entity/(?P<entity_id>\d+)/person';
+        $item_route         = '/entity/(?P<entity_id>\d+)/person/(?P<person_id>\d+)';
+        $person_route       = '/entity/person/(?P<person_id>\d+)';
+        $person_item_route  = '/entity/person/(?P<person_id>\d+)/(?P<entity_id>\d+)';
 
         $this->register(['get', 'post'], $collection_route);
-        $this->register(['put', 'delete'], $item_route);
+        $this->register(['get', 'put', 'delete'], $item_route);
+        $this->register(['get'], $person_route);
+        $this->register(['get', 'put', 'delete'], $person_item_route);
     }
-
-    public function register_post_type() {
-        // Legacy post type loader retained for backward compatibility
-    }
-
 }
