@@ -26,7 +26,7 @@ The project is split between backend and frontend.
 - Prefer use of PrimeVue components instead of raw html.
 
 ## Backend
-- Wordpress with PHP 8.
+- Wordpress with PHP 8, inside Docker containers.
 - Main plugin file in `mercado-solidario.php`.
 - PHP backend base folder in `class`.
 - `class/Controller` contains controller classes that handle the business logic, process API requests and coordinate between models and views.
@@ -34,7 +34,9 @@ The project is split between backend and frontend.
 - `class/Pages` contains page management classes. Handle the creation and management of WordPress admin pages.
 - `class/REST` contains REST API route definitions. Register WordPress REST API endpoints.
 - `class/Security` contains security-related classes. Handle capabilities and roles management.
-- `class/Base` contains base classes for inheritance. Abstract base classes for common functionality.
+- `class/Base` contains base classes for inheritance. `Base\Controller` centralizes REST route registration (`register()`, `set_route()`, `register_routes()`).
+- In `Base\Controller`, `base_route` is resolved dynamically based on the class name via `get_base_route()` (not static variables).
+- Controllers must inherit from `Base\Controller` and use `$this->register()` for both standard endpoints and custom nested/relational routes (e.g. passing an optional route parameter) rather than repeating raw `register_rest_route()` calls.
 - `class/Database` contains `DatabaseManager`, a utility wrapper around `$wpdb` providing table prefixing (`wp_ms_`) and generic CRUD methods.
 - The backend creates routes in Wordpress REST API.
 - The REST request flow is Router > Controller > Model, with body and response in json.
@@ -58,6 +60,7 @@ The project is split between backend and frontend.
 - Separate frontend and backend logic.
 - Naming convention is `snake_case`.
 - Use wordpress post system for default entities, but dedicated custom database tables (with ms_ prefix) for complex models: person, family, family-person relations, and entity-person relations.
+- No test scripts at this moment, only validate syntax and logic errors. The test is being made manually.
 
 # External guides
 

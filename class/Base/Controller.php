@@ -16,19 +16,52 @@ class Controller {
         return current_user_can( CapabilitiesManager::getFromClass($this) );
     }
 
-    public function register(string $method){
-        add_action( 'rest_api_init', [ $this, $method ] );
+    public function register(string|array $method, ?string $route = null, ?callable $callback = null, ?callable $permission_callback = null, array $args = []){
+        if (is_array($method)) {
+            foreach ($method as $m) {
+                $this->register($m, $route, $callback, $permission_callback, $args);
+            }
+            return;
+        }
+
+        if ($route !== null || $callback !== null || $permission_callback !== null || !empty($args)) {
+            add_action( 'rest_api_init', function() use ($method, $route, $callback, $permission_callback, $args) {
+                $this->set_route($method, $route, $callback, $permission_callback, $args);
+            });
+        } else {
+            add_action( 'rest_api_init', [ $this, $method ] );
+        }
     }
 
-    private function set_route($method){
+    public function register_routes(){
+        $this->register('get');
+        $this->register('post');
+        $this->register('put');
+        $this->register('delete');
+    }
+
+    public function set_route(string|array $method, ?string $route = null, ?callable $callback = null, ?callable $permission_callback = null, array $args = []){
+        if (is_array($method)) {
+            foreach ($method as $m) {
+                $this->set_route($m, $route, $callback, $permission_callback, $args);
+            }
+            return;
+        }
+
+        $route_args = [
+            'methods' => strtoupper($method),
+            'callback' => $callback ?? [ $this->model, $method ],
+            'permission_callback' => $permission_callback ?? [ $this, 'get_permission' ],
+        ];
+
+        if (!empty($args)) {
+            $route_args['args'] = $args;
+        }
+
         register_rest_route(
             MERCADO_SOLIDARIO_REST_NAMESPACE,
-            self::get_base_route($this),
-            [
-            'methods' => strtoupper($method),
-            'callback' => [ $this->model, $method ],
-            'permission_callback' => [ $this, 'get_permission' ],
-            ]
+            $route ?? self::get_base_route($this),
+            $route_args
         );
     }
 
@@ -40,6 +73,10 @@ class Controller {
         };
 
         $className = $ref->getShortName();
+
+        if (strtolower($className) === 'family') {
+            return 'families';
+        }
 
         return strtolower($className);
     }
