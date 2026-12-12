@@ -53,14 +53,14 @@ class familyManager {
 
     const formattedBirthDate = this.formatDateToApi(newFamily.birth_date);
 
-    // Build persons array with Principal as the first item
+    // Build persons array with Titular as the first item
     const persons = [
       {
         name: newFamily.name,
         cpf: newFamily.cpf,
         phone: newFamily.phone,
         birth_date: formattedBirthDate,
-        relation: 'Principal'
+        relation: 'Titular'
       }
     ];
 

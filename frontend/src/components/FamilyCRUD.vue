@@ -62,9 +62,9 @@ function getSyncedMembers() {
   return personCrudRef.value ? personCrudRef.value.getSyncedMembers() : localMembers.value;
 }
 
-function resetPrincipal() {
+function resetTitular() {
   if (personCrudRef.value) {
-    personCrudRef.value.resetPrincipal();
+    personCrudRef.value.resetTitular();
   } else {
     localMembers.value = [];
   }
@@ -72,13 +72,13 @@ function resetPrincipal() {
 
 function sendFamily() {
   const members = getSyncedMembers();
-  const principal = members.find(member => member.relation === 'Principal');
+  const titular = members.find(member => member.relation === 'Titular');
 
-  if (principal) {
-    newFamily.value.name = principal.name;
-    newFamily.value.cpf = principal.cpf;
-    newFamily.value.phone = principal.phone;
-    newFamily.value.birth_date = principal.birth_date;
+  if (titular) {
+    newFamily.value.name = titular.name;
+    newFamily.value.cpf = titular.cpf;
+    newFamily.value.phone = titular.phone;
+    newFamily.value.birth_date = titular.birth_date;
   }
 
   emit('send', newFamily.value);
@@ -86,7 +86,7 @@ function sendFamily() {
 
 defineExpose({
   getSyncedMembers,
-  resetPrincipal
+  resetTitular
 });
 
 </script>

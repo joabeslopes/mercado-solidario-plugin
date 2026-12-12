@@ -128,9 +128,9 @@ async function saveAll() {
   const familyId = selectedFamily.value.id;
   let hasError = false;
 
-  // 1. Identify removed members (ignoring Principal)
+  // 1. Identify removed members (ignoring Titular)
   const currentPersonIds = currentMembers.filter(m => m.person_id).map(m => m.person_id);
-  const removed = originalMembers.value.filter(o => o.person_id && o.relation !== 'Principal' && !currentPersonIds.includes(o.person_id));
+  const removed = originalMembers.value.filter(o => o.person_id && o.relation !== 'Titular' && !currentPersonIds.includes(o.person_id));
 
   for (const m of removed) {
     const ok = await familyPersonManager.removeMember(familyId, m.person_id);
@@ -175,7 +175,7 @@ async function saveAll() {
           });
           if (!res) {
             hasError = true;
-          } else if (m.relation === 'Principal') {
+          } else if (m.relation === 'Titular') {
             selectedFamily.value.name = m.name;
           }
         }
@@ -232,7 +232,7 @@ async function loadRelationMembers() {
       members.push({
         id: relationFamily.value.person_id || relationFamily.value.id,
         name: relationFamily.value.name,
-        type: 'Principal',
+        type: 'Titular',
         entities: [],
         originalEntities: [],
         loading: true

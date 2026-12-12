@@ -24,20 +24,20 @@ const relationOptions = [
   'Outros'
 ];
 
-function createPrincipal() {
+function createTitular() {
   return {
-    _tempId: `principal-${nextId++}`,
+    _tempId: `titular-${nextId++}`,
     name: '',
     birth_date: '',
     cpf: '',
     phone: '',
-    relation: 'Principal'
+    relation: 'Titular'
   };
 }
 
-function ensurePrincipal() {
-  if (!localMembers.value.some(member => member.relation === 'Principal')) {
-    localMembers.value.unshift(createPrincipal());
+function ensureTitular() {
+  if (!localMembers.value.some(member => member.relation === 'Titular')) {
+    localMembers.value.unshift(createTitular());
     return true;
   }
   return false;
@@ -54,7 +54,7 @@ watch(() => props.members, (newValue) => {
     changed = true;
   }
 
-  if (ensurePrincipal()) {
+  if (ensureTitular()) {
     changed = true;
   }
 
@@ -83,7 +83,7 @@ function addNewRow() {
 
 function removeMember(index) {
   const member = localMembers.value[index];
-  if (member && member.relation === 'Principal') {
+  if (member && member.relation === 'Titular') {
     return;
   }
   localMembers.value.splice(index, 1);
@@ -107,7 +107,7 @@ const onRowEditSave = (event) => {
 
 const onRowEditCancel = (event) => {
   let { data, index } = event;
-  if (data.relation !== 'Principal' && !data.id && (!data.name || data.name.trim() === '')) {
+  if (data.relation !== 'Titular' && !data.id && (!data.name || data.name.trim() === '')) {
     localMembers.value.splice(index, 1);
     emitUpdate();
   }
@@ -123,15 +123,15 @@ function getSyncedMembers() {
   return localMembers.value;
 }
 
-function resetPrincipal() {
+function resetTitular() {
   editingRows.value = [];
-  localMembers.value = [createPrincipal()];
+  localMembers.value = [createTitular()];
   emitUpdate();
 }
 
 defineExpose({
   getSyncedMembers,
-  resetPrincipal
+  resetTitular
 });
 
 function saveAll() {
@@ -173,7 +173,7 @@ function formatDateForDisplay(dateStr) {
       <Column header="Ações" style="width: 8%">
         <template #body="slotProps">
           <Button 
-            v-if="slotProps.data.relation !== 'Principal'"
+            v-if="slotProps.data.relation !== 'Titular'"
             icon="pi pi-trash" 
             severity="danger" 
             text 
@@ -199,13 +199,13 @@ function formatDateForDisplay(dateStr) {
         </template>
         <template #editor="{ data, field }">
           <Dropdown 
-            v-if="data.relation !== 'Principal'"
+            v-if="data.relation !== 'Titular'"
             v-model="data[field]" 
             :options="relationOptions" 
             placeholder="Selecione a relação" 
             class="fullWidth" 
           />
-          <span v-else>Principal</span>
+          <span v-else>Titular</span>
         </template>
       </Column>
 

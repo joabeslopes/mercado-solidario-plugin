@@ -225,11 +225,11 @@ class Family extends Base\Model {
 
         $where_sql = implode(" {$relation} ", $where_clauses);
         
-        // Join with Principal Person so search works and returns titular data
+        // Join with Titular Person so search works and returns titular data
         $query = "
             SELECT f.*, p.name, p.cpf, p.phone, p.birth_date, p.id as person_id
             FROM {$table_name} f
-            LEFT JOIN {$fp_table} fp ON f.id = fp.family_id AND fp.relation = 'Principal'
+            LEFT JOIN {$fp_table} fp ON f.id = fp.family_id AND fp.relation = 'Titular'
             LEFT JOIN {$person_table} p ON fp.person_id = p.id
             WHERE {$where_sql}
             ORDER BY f.id DESC
@@ -281,26 +281,26 @@ class Family extends Base\Model {
             return $this->error_response('Dados de pessoas da família são obrigatórios', 400);
         }
 
-        // Identify principal person
-        $principal_data = null;
+        // Identify titular person
+        $titular_data = null;
         foreach ($persons_data as $p) {
-            if (($p['relation'] ?? '') === 'Principal') {
-                $principal_data = $p;
+            if (($p['relation'] ?? '') === 'Titular') {
+                $titular_data = $p;
                 break;
             }
         }
-        if (!$principal_data) {
-            $principal_data = $persons_data[0];
-            $principal_data['relation'] = 'Principal';
+        if (!$titular_data) {
+            $titular_data = $persons_data[0];
+            $titular_data['relation'] = 'Titular';
         }
 
-        // Validate Principal person mandatory fields
-        if (empty($principal_data['name']) || empty($principal_data['cpf']) || empty($principal_data['phone'])) {
-            return $this->error_response('Nome, CPF e Telefone são obrigatórios para a pessoa Principal', 400);
+        // Validate Titular person mandatory fields
+        if (empty($titular_data['name']) || empty($titular_data['cpf']) || empty($titular_data['phone'])) {
+            return $this->error_response('Nome, CPF e Telefone são obrigatórios para a pessoa Titular', 400);
         }
 
-        // Check if Principal person already exists by CPF
-        $existing_person = Person::find_by_cpf($principal_data['cpf']);
+        // Check if Titular person already exists by CPF
+        $existing_person = Person::find_by_cpf($titular_data['cpf']);
         if ($existing_person) {
             return $this->error_response('Já existe uma pessoa cadastrada com este CPF', 500);
         }
@@ -318,30 +318,30 @@ class Family extends Base\Model {
             return $this->error_response('Não foi possível salvar os dados da família', 500);
         }
 
-        // Create Principal Person
+        // Create Titular Person
         $person = new Person();
-        $person->set_name($principal_data['name']);
-        $person->set_cpf($principal_data['cpf']);
-        $person->set_phone($principal_data['phone']);
-        $person->set_birth_date($principal_data['birth_date'] ?? '');
+        $person->set_name($titular_data['name']);
+        $person->set_cpf($titular_data['cpf']);
+        $person->set_phone($titular_data['phone']);
+        $person->set_birth_date($titular_data['birth_date'] ?? '');
 
         if (!$person->save()) {
             // rollback family if person fails
             DatabaseManager::delete(self::TABLE_NAME, ['id' => $family->id], ['%d']);
-            return $this->error_response('Não foi possível salvar a pessoa principal', 500);
+            return $this->error_response('Não foi possível salvar a pessoa titular', 500);
         }
 
         // Link via FamilyPerson
         $fp = new FamilyPerson();
         $fp->set_family_id($family->id);
         $fp->set_person_id($person->id);
-        $fp->set_relation('Principal');
+        $fp->set_relation('Titular');
         $fp->save();
 
         // Create and link all additional family members
         foreach ($persons_data as $member_data) {
-            // Skip principal person (already created)
-            if (($member_data['relation'] ?? '') === 'Principal' || $member_data === $principal_data) {
+            // Skip titular person (already created)
+            if (($member_data['relation'] ?? '') === 'Titular' || $member_data === $titular_data) {
                 continue;
             }
 

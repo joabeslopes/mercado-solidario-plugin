@@ -15,10 +15,10 @@ class FamilyPerson extends Base\Model {
 
     public int $family_id;
     public int $person_id;
-    public string $relation = 'Principal';
+    public string $relation = 'Titular';
 
     public const ALLOWED_RELATIONS = [
-        'Principal',
+        'Titular',
         'Pai',
         'Mãe',
         'Irmã(o)',
@@ -43,7 +43,7 @@ class FamilyPerson extends Base\Model {
         $columns = [
             'family_id bigint(20) unsigned NOT NULL',
             'person_id bigint(20) unsigned NOT NULL',
-            'relation varchar(50) NOT NULL DEFAULT \'Principal\'',
+            'relation varchar(50) NOT NULL DEFAULT \'Titular\'',
             'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
             'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
         ];
@@ -108,14 +108,14 @@ class FamilyPerson extends Base\Model {
             FROM {$table_name} fp
             JOIN {$person_table} p ON fp.person_id = p.id
             WHERE fp.family_id = %d
-            ORDER BY (fp.relation = 'Principal') DESC, fp.created_at ASC
+            ORDER BY (fp.relation = 'Titular') DESC, fp.created_at ASC
         ";
 
         $rows = DatabaseManager::get_results($query, [$family_id]);
         return $rows ?: [];
     }
 
-    public static function get_principal(int $family_id): ?array {
+    public static function get_titular(int $family_id): ?array {
         $table_name = self::get_table_name();
         $person_table = Person::get_table_name();
 
@@ -123,7 +123,7 @@ class FamilyPerson extends Base\Model {
             SELECT fp.*, p.name, p.cpf, p.phone, p.birth_date
             FROM {$table_name} fp
             JOIN {$person_table} p ON fp.person_id = p.id
-            WHERE fp.family_id = %d AND fp.relation = 'Principal'
+            WHERE fp.family_id = %d AND fp.relation = 'Titular'
             LIMIT 1
         ";
 
@@ -136,11 +136,11 @@ class FamilyPerson extends Base\Model {
             return false;
         }
 
-        // Validate single 'Principal' constraint
-        if ($this->relation === 'Principal') {
-            $existing_principal = self::get_principal($this->family_id);
-            if ($existing_principal && (int)$existing_principal['person_id'] !== $this->person_id) {
-                return false; // Cannot have multiple principals
+        // Validate single 'Titular' constraint
+        if ($this->relation === 'Titular') {
+            $existing_titular = self::get_titular($this->family_id);
+            if ($existing_titular && (int)$existing_titular['person_id'] !== $this->person_id) {
+                return false; // Cannot have multiple titulares
             }
         }
 
@@ -181,9 +181,9 @@ class FamilyPerson extends Base\Model {
             return false;
         }
 
-        // Principal cannot be deleted
+        // Titular cannot be deleted
         $relation = is_array($row) ? ($row['relation'] ?? '') : ($row->relation ?? '');
-        if ($relation === 'Principal') {
+        if ($relation === 'Titular') {
             return false;
         }
 
@@ -282,14 +282,14 @@ class FamilyPerson extends Base\Model {
             return 'Erro ao atualizar dados pessoais';
         }
 
-        // Update relation in ms_family_person if non-Principal
+        // Update relation in ms_family_person if non-Titular
         $relation = $existing->relation;
         if (isset($data['relation'])) {
-            if ($existing->relation === 'Principal' && $data['relation'] !== 'Principal') {
-                return 'A relação do membro Principal não pode ser alterada';
+            if ($existing->relation === 'Titular' && $data['relation'] !== 'Titular') {
+                return 'A relação do membro Titular não pode ser alterada';
             }
-            if ($existing->relation !== 'Principal' && $data['relation'] === 'Principal') {
-                return 'Não é permitido alterar outro membro para Principal';
+            if ($existing->relation !== 'Titular' && $data['relation'] === 'Titular') {
+                return 'Não é permitido alterar outro membro para Titular';
             }
             if ($existing->relation !== $data['relation']) {
                 DatabaseManager::update(
@@ -366,6 +366,6 @@ class FamilyPerson extends Base\Model {
             return $this->success_response('Membro removido com sucesso');
         }
 
-        return $this->error_response('Não foi possível remover o membro (o Principal não pode ser excluído)', 400);
+        return $this->error_response('Não foi possível remover o membro (o Titular não pode ser excluído)', 400);
     }
 }

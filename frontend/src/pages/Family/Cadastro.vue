@@ -14,17 +14,17 @@ async function createFamily() {
   const currentMembers = familyCrudRef.value
     ? familyCrudRef.value.getSyncedMembers()
     : members.value;
-  const principal = currentMembers.find(member => member.relation === 'Principal');
+  const titular = currentMembers.find(member => member.relation === 'Titular');
 
-  // 2. Validate titular data (Principal)
-  if (!principal || !principal.name || !principal.cpf || !principal.phone) {
+  // 2. Validate titular data
+  if (!titular || !titular.name || !titular.cpf || !titular.phone) {
     showPopup('Erro', 'Por favor, preencha os dados obrigatórios do titular (Nome, CPF e Telefone).');
     return;
   }
 
   // 3. Filter out additional rows that were added but left blank
   const validMembers = currentMembers.filter(m =>
-    m.relation !== 'Principal' && m.name && m.name.trim() !== ''
+    m.relation !== 'Titular' && m.name && m.name.trim() !== ''
   );
 
   // 4. Validate relations on valid members
@@ -34,18 +34,18 @@ async function createFamily() {
     return;
   }
 
-  family.value.name = principal.name;
-  family.value.cpf = principal.cpf;
-  family.value.phone = principal.phone;
-  family.value.birth_date = principal.birth_date;
+  family.value.name = titular.name;
+  family.value.cpf = titular.cpf;
+  family.value.phone = titular.phone;
+  family.value.birth_date = titular.birth_date;
 
-  // 5. Save family with principal and additional members in a single payload
+  // 5. Save family with titular and additional members in a single payload
   const newFamily = await familiesObj.sendFamily(family.value, validMembers);
   
   if (newFamily && newFamily.id) {
     // Reset state after successful creation
     family.value = familiesObj.getEmptyFamily();
-    familyCrudRef.value?.resetPrincipal();
+    familyCrudRef.value?.resetTitular();
   }
 }
 </script>
