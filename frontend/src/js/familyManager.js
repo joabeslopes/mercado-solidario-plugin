@@ -82,7 +82,7 @@ class familyManager {
       'newFamily': newFamily
     };
 
-    const response = await post('/families', request);
+    const response = await post('/family', request);
 
     if (response.ok){
       const addedFamily = {...response.data};
@@ -103,7 +103,7 @@ class familyManager {
       'id': id
     };
   
-    const response = await del('/families', request);
+    const response = await del('/family', request);
   
     if (response.ok){
       for (const index in this.families.value) {
@@ -138,7 +138,7 @@ class familyManager {
     };
 
     const queryString = params.toString();
-    const response = await get(`/families?${queryString}`);
+    const response = await get(`/family?${queryString}`);
 
     if (response.ok){
       response.data.forEach(family => {
@@ -161,7 +161,7 @@ class familyManager {
       'updatedFamily': familyToUpdate
     };
 
-    const response = await put('/families', request);
+    const response = await put('/family', request);
 
     if (response.ok){
       showPopup('Sucesso', 'Cadastro atualizado');
