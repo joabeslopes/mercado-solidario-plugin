@@ -3,7 +3,6 @@
 namespace Mercado_Solidario\Controller;
 use Mercado_Solidario\Model;
 use Mercado_Solidario\Base;
-use Mercado_Solidario\Pages;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
@@ -18,15 +17,16 @@ class Entity extends Base\Controller{
         add_action('init', [$this, 'load_post_type']);
         $this->register('get');
         $this->register('post');
+        $this->register('put');
         $this->register('delete');
     }
 
     public function load_post_type(){
         register_post_type(self::$post_type, [
             'public' => false,
-            'show_ui' => true,
+            'show_ui' => false,
+            'show_in_menu' => false,
             'supports' => ['title', 'custom-fields'],
-            'show_in_menu' => Pages\Main_Page::$menu_slug,
             'labels' => [
                 'name' => 'Entidades'
             ]

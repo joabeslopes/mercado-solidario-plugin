@@ -8,6 +8,7 @@
       <RouterLink to="/crud">Cadastro</RouterLink>
       <RouterLink to="/search">Pesquisa</RouterLink>
       <RouterLink to="/relation">Relações</RouterLink>
+      <RouterLink to="/entity">Entidades</RouterLink>
     </nav>
 
     <RouterView />

@@ -48,7 +48,7 @@ class Entity extends Base\Model {
     }
 
     public function save(): bool {
-        if ( $this->name == '' || $this->cpf == '' || $this->phone == '' ){
+        if ( $this->name == '' ){
             return false;
         };
 
@@ -113,10 +113,11 @@ class Entity extends Base\Model {
     }
 
     public function post( WP_REST_Request $request ): WP_REST_Response {
-        $new_entity = $request['entity'];
+        $data = $request->get_json_params() ?? [];
+        $new_entity = $data['entity'] ?? $data;
 
-        if(!$new_entity){
-            return $this->error_response('Nenhuma entidade enviada');
+        if(!is_array($new_entity) || empty($new_entity['name'])){
+            return $this->error_response('Nome da entidade é obrigatório', 400);
         };
 
         $entity = new Entity(
@@ -135,12 +136,54 @@ class Entity extends Base\Model {
         };
     }
 
+    public function put( WP_REST_Request $request ): WP_REST_Response {
+        $data = $request->get_json_params() ?? [];
+        $entity_data = $data['entity'] ?? $data;
+        $entity_id = $request->get_param('id') ?? ($entity_data['id'] ?? ($data['id'] ?? null));
+        $name = $entity_data['name'] ?? ($data['name'] ?? null);
+
+        if (!$entity_id) {
+            return $this->error_response('ID da entidade obrigatório', 400);
+        }
+
+        if (empty($name)) {
+            return $this->error_response('Nome da entidade é obrigatório', 400);
+        }
+
+        $post = get_post((int) $entity_id);
+        if (!$post || $post->post_type !== Controller\Entity::$post_type) {
+            return $this->error_response('Entidade não encontrada', 404);
+        }
+
+        $entity = new Entity(
+            id: (int) $entity_id,
+            name: $name
+        );
+
+        $updated_id = wp_update_post([
+            'ID' => $entity->id,
+            'post_title' => $entity->name,
+        ]);
+
+        if (is_wp_error($updated_id) || !$updated_id) {
+            return $this->error_response('Não foi possível atualizar', 500);
+        }
+
+        return $this->success_response($entity);
+    }
+
     public function delete( WP_REST_Request $request ): WP_REST_Response {
-        $entity_id = $request['id'];
+        $data = $request->get_json_params() ?? [];
+        $entity_id = $request->get_param('id') ?? ($data['id'] ?? null);
 
         if(!$entity_id){
-            return $this->error_response('Nenhuma entidade informada');
+            return $this->error_response('Nenhuma entidade informada', 400);
         };
+
+        $post = get_post((int) $entity_id);
+        if (!$post || $post->post_type !== Controller\Entity::$post_type) {
+            return $this->error_response('Entidade não encontrada', 404);
+        }
 
         $response = wp_delete_post( $entity_id, true );
 
