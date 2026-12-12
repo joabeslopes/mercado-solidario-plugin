@@ -216,6 +216,14 @@ function clearSelection() {
   members.value = [];
   editingRows.value = [];
 }
+
+async function updateFamilyDetails(updatedFamily) {
+  const success = await familiesObj.updateFamily(updatedFamily);
+
+  if (success) {
+    Object.assign(selectedFamily.value, updatedFamily);
+  }
+}
 </script>
 
 <template>
@@ -234,9 +242,8 @@ function clearSelection() {
         <h2>Resultados</h2>
         <FamilyResult 
           :families="familiesObj.families.value" 
-          showButton="users" 
-          buttonTitle="Gerenciar Membros"
-          @select="selectFamily" 
+          showButton="pencil"
+          @edited="selectFamily"
         />
       </div>
     </div>
@@ -244,7 +251,14 @@ function clearSelection() {
     <div v-else class="divSubpage blackPage borderRound">
       <Button label="Voltar para Busca" icon="pi pi-arrow-left" @click="clearSelection" style="margin-bottom: 20px;" />
 
-      <h1>Gerenciar Membros: {{ selectedFamily.name }}</h1>
+      <h1>Gerenciar Família: {{ selectedFamily.name }}</h1>
+
+      <h2>Dados da Família</h2>
+      <FamilyCRUD
+        :family="selectedFamily"
+        @send="updateFamilyDetails"
+        action_name="Salvar"
+      />
       
       <div v-if="loadingMembers" class="fullWidth">
         <Loading />
