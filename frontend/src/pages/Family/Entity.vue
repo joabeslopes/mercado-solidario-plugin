@@ -32,9 +32,16 @@ async function createEntity() {
   }
 }
 
-async function onRowEditSave(event) {
-  const { newData, index } = event;
-  const name = typeof newData.name === 'string' ? newData.name.trim() : '';
+function editEntity(entity) {
+  editingRows.value = [entity];
+}
+
+function cancelEditing() {
+  editingRows.value = [];
+}
+
+async function saveEntity(entity, index) {
+  const name = typeof entity.name === 'string' ? entity.name.trim() : '';
 
   if (!name) {
     showPopup('Erro', 'Informe o nome da entidade.');
@@ -42,12 +49,13 @@ async function onRowEditSave(event) {
   }
 
   const updatedEntity = await entityManager.updateEntity({
-    id: newData.id,
+    id: entity.id,
     name
   });
 
   if (updatedEntity) {
     entities.value[index] = updatedEntity;
+    editingRows.value = [];
   }
 }
 
@@ -79,28 +87,62 @@ onMounted(loadEntities);
         :loading="loading"
         editMode="row"
         v-model:editingRows="editingRows"
-        @row-edit-save="onRowEditSave"
         dataKey="id"
         tableStyle="min-width: 30rem"
         scrollable
         class="fullWidth"
       >
-        <Column :rowEditor="true" header="Editar" style="width: 10%" />
+        <Column header="Ações" style="width: 15%">
+          <template #body="slotProps">
+            <div class="flex gapActions">
+              <template v-if="editingRows.some(row => row.id === slotProps.data.id)">
+                <Button
+                  icon="pi pi-check"
+                  severity="success"
+                  text
+                  rounded
+                  @click="saveEntity(slotProps.data, slotProps.index)"
+                  title="Salvar"
+                />
+                <Button
+                  icon="pi pi-times"
+                  severity="secondary"
+                  text
+                  rounded
+                  @click="cancelEditing"
+                  title="Cancelar"
+                />
+              </template>
+              <Button
+                v-else
+                icon="pi pi-pencil"
+                severity="secondary"
+                text
+                rounded
+                @click="editEntity(slotProps.data)"
+                title="Editar"
+              />
+              <Button
+                icon="pi pi-users"
+                severity="success"
+                text
+                rounded
+                title="Cadastros"
+              />
+              <Button
+                icon="pi pi-trash"
+                severity="danger"
+                text
+                rounded
+                @click="deleteEntity(slotProps.data)"
+                title="Deletar"
+              />
+            </div>
+          </template>
+        </Column>
         <Column field="name" header="Nome" sortable>
           <template #editor="{ data, field }">
             <InputText v-model="data[field]" class="fullWidth" />
-          </template>
-        </Column>
-        <Column header="Ações" style="width: 10%">
-          <template #body="slotProps">
-            <Button
-              icon="pi pi-trash"
-              severity="danger"
-              text
-              rounded
-              @click="deleteEntity(slotProps.data)"
-              title="Deletar"
-            />
           </template>
         </Column>
       </DataTable>
@@ -114,6 +156,14 @@ onMounted(loadEntities);
   gap: 10px;
   width: 100%;
   margin-bottom: 20px;
+}
+
+.flex {
+  display: flex;
+}
+
+.gapActions {
+  gap: 0.5rem;
 }
 
 @media (max-width: 768px) {
