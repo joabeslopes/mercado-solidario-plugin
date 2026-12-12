@@ -3,18 +3,13 @@ import { defineProps, defineEmits } from 'vue';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Button from 'primevue/button';
-import familiesObj from '../js/familyManager';
 
-const props = defineProps(['families', 'showButton', 'buttonTitle']);
-const emit = defineEmits(['select', 'edited']);
+const props = defineProps(['families', 'actions']);
+const emit = defineEmits(['action']);
 
-const addedButtonIcon = `pi pi-${props.showButton}`;
-
-const deleteFamily = async (id) => {
-    if (confirm('Tem certeza que deseja deletar esta família?')) {
-        await familiesObj.deleteFamily(id);
-    }
-};
+function handleAction(action, family) {
+    emit('action', { action, family });
+}
 
 </script>
 
@@ -26,15 +21,15 @@ const deleteFamily = async (id) => {
                 <template #body="slotProps">
                     <div class="flex gapActions">
                         <Button
-                            v-if="showButton"
-                            :icon="addedButtonIcon"
-                            severity="success"
+                            v-for="action in actions"
+                            :key="action.event"
+                            :icon="`pi pi-${action.icon}`"
+                            :severity="action.severity"
                             text
                             rounded
-                            @click="showButton === 'pencil' ? emit('edited', slotProps.data) : emit('select', slotProps.data)"
-                            :title="buttonTitle || (showButton === 'pencil' ? 'Gerenciar Família' : 'Associar')"
+                            @click="handleAction(action, slotProps.data)"
+                            :title="action.title"
                         />
-                        <Button icon="pi pi-trash" severity="danger" text rounded @click="deleteFamily(slotProps.data.id)" title="Deletar" />
                     </div>
                 </template>
             </Column>
