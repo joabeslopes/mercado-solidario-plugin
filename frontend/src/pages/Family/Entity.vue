@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Column from 'primevue/column';
 import DataTable from 'primevue/datatable';
@@ -7,6 +8,7 @@ import InputText from 'primevue/inputtext';
 import entityManager from '../../js/entityManager';
 import showPopup from '../../js/myPopup';
 
+const router = useRouter();
 const entities = ref([]);
 const entityName = ref('');
 const editingRows = ref([]);
@@ -69,6 +71,14 @@ async function deleteEntity(entity) {
   }
 }
 
+function manageEntityPersons(entity) {
+  router.push({
+    name: 'manage-entity-persons',
+    params: { id: entity.id },
+    state: { entity }
+  });
+}
+
 onMounted(loadEntities);
 </script>
 
@@ -127,6 +137,7 @@ onMounted(loadEntities);
                 severity="success"
                 text
                 rounded
+                @click="manageEntityPersons(slotProps.data)"
                 title="Cadastros"
               />
               <Button

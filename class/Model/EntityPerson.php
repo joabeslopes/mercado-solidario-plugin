@@ -189,6 +189,38 @@ class EntityPerson extends Base\Model {
         return $result;
     }
 
+    public function get_persons_by_entity(int $entity_id): array {
+        $entity_person_table = self::get_table_name();
+        $family_person_table = FamilyPerson::get_table_name();
+        $family_table = Family::get_table_name();
+        $person_table = Person::get_table_name();
+
+        $query = "
+            SELECT
+                fp.family_id,
+                f.year AS family_year,
+                f.period AS family_period,
+                p.name,
+                p.cpf,
+                p.phone,
+                p.birth_date,
+                ep.status,
+                ep.notes,
+                p.id AS person_id
+            FROM {$entity_person_table} ep
+            JOIN {$family_person_table} fp
+                ON ep.person_id = fp.person_id
+            JOIN {$family_table} f
+                ON fp.family_id = f.id
+            JOIN {$person_table} p
+                ON fp.person_id = p.id
+            WHERE ep.entity_id = %d
+            ORDER BY fp.family_id DESC, p.name ASC
+        ";
+
+        return DatabaseManager::get_results($query, [$entity_id]) ?: [];
+    }
+
     public function update_status(int $person_id, int $entity_id, string $status): bool {
         if (!in_array($status, $this->allowed_status)) {
             return false;
@@ -227,7 +259,7 @@ class EntityPerson extends Base\Model {
             $persons = $this->get_by_person((int) $person_id);
             return $this->success_response($persons);
         } elseif ($entity_id) {
-            $persons = $this->get_by_entity((int) $entity_id);
+            $persons = $this->get_persons_by_entity((int) $entity_id);
             return $this->success_response($persons);
         } else {
             return $this->error_response('Parâmetros inválidos', 400);

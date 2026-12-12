@@ -4,6 +4,7 @@ import Search from './Search.vue';
 import ManageFamily from './ManageFamily.vue';
 import ManageRelations from './ManageRelations.vue';
 import Entity from './Entity.vue';
+import ManageEntityPersons from './ManageEntityPersons.vue';
 
 const routes = [
   { path: '/', redirect: { path: '/crud' } },
@@ -11,7 +12,8 @@ const routes = [
   { path: '/search', component: Search },
   { path: '/search/manage-family/:id', name: 'manage-family', component: ManageFamily },
   { path: '/search/manage-relations/:id', name: 'manage-relations', component: ManageRelations },
-  { path: '/entity', component: Entity }
+  { path: '/entity', component: Entity },
+  { path: '/entity/manage/:id', name: 'manage-entity-persons', component: ManageEntityPersons }
 ];
 
 export const router = createRouter({
