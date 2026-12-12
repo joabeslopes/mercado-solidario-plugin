@@ -6,11 +6,6 @@ import familyPersonManager from '../../js/familyPersonManager';
 import FamilyCRUD from '../../components/FamilyCRUD.vue';
 import FamilyResult from '../../components/FamilyResult.vue';
 import Button from 'primevue/button';
-import DataTable from 'primevue/datatable';
-import Column from 'primevue/column';
-import InputText from 'primevue/inputtext';
-import InputMask from 'primevue/inputmask';
-import Dropdown from 'primevue/dropdown';
 import showPopup from '../../js/myPopup';
 
 const family = familiesObj.getEmptyFamily();
@@ -20,19 +15,8 @@ const selectedFamily = ref(null);
 const members = ref([]);
 const originalMembers = ref([]);
 const loadingMembers = ref(false);
-const editingRows = ref([]);
 const isSaving = ref(false);
-let nextId = 0;
-
-const relationOptions = [
-  'Pai',
-  'Mãe',
-  'Irmã(o)',
-  'Filha(o)',
-  'Neta(o)',
-  'Prima(o)',
-  'Outros'
-];
+const familyCrudRef = ref(null);
 
 async function search(family) {
   loading.value = true;
@@ -49,13 +33,12 @@ async function selectFamily(fam) {
 async function loadMembers() {
   if (!selectedFamily.value) return;
   loadingMembers.value = true;
-  editingRows.value = [];
   const membersList = await familyPersonManager.getMembers(selectedFamily.value.id);
 
   if (membersList) {
     const mapped = membersList.map(person => ({
       ...person,
-      _tempId: `existing-${person.person_id || nextId++}`,
+      _tempId: `existing-${person.person_id}`,
       birth_date: formatDateForDisplay(person.birth_date)
     }));
     members.value = mapped;
@@ -66,49 +49,6 @@ async function loadMembers() {
   }
   loadingMembers.value = false;
 }
-
-function addNewRow() {
-  const newRow = {
-    _tempId: `temp-${nextId++}`,
-    name: '',
-    birth_date: '',
-    cpf: '',
-    phone: '',
-    relation: 'Filha(o)',
-    isNew: true
-  };
-  members.value.push(newRow);
-  editingRows.value = [...editingRows.value, newRow];
-}
-
-function removeMember(index) {
-  const member = members.value[index];
-  if (member && member.relation === 'Principal') {
-    showPopup('Aviso', 'O membro Principal não pode ser removido.');
-    return;
-  }
-  members.value.splice(index, 1);
-}
-
-const onRowEditSave = (event) => {
-  let { newData, index } = event;
-  if (!newData.name || newData.name.trim() === '') {
-    showPopup('Erro', 'O campo Nome é obrigatório.');
-    return;
-  }
-  if (!newData.relation || newData.relation.trim() === '') {
-    showPopup('Erro', 'O campo Relação é obrigatório.');
-    return;
-  }
-  members.value[index] = newData;
-};
-
-const onRowEditCancel = (event) => {
-  let { data, index } = event;
-  if (data.isNew && (!data.name || data.name.trim() === '')) {
-    members.value.splice(index, 1);
-  }
-};
 
 function formatDateForApi(dateStr) {
   if (!dateStr) return null;
@@ -129,17 +69,11 @@ function formatDateForDisplay(dateStr) {
 }
 
 async function saveAll() {
-  // Synchronize any rows currently in edit mode
-  editingRows.value.forEach(editedRow => {
-    const index = members.value.findIndex(m => m._tempId === editedRow._tempId);
-    if (index !== -1) {
-      members.value[index] = { ...editedRow };
-    }
-  });
+  const currentMembers = familyCrudRef.value
+    ? familyCrudRef.value.getSyncedMembers()
+    : members.value;
 
-  editingRows.value = [];
-
-  const invalid = members.value.some(m => !m.name || m.name.trim() === '' || !m.relation || m.relation.trim() === '');
+  const invalid = currentMembers.some(m => !m.name || m.name.trim() === '' || !m.relation || m.relation.trim() === '');
   if (invalid) {
     showPopup('Erro', 'Todos os membros devem ter Nome e Relação preenchidos.');
     return;
@@ -150,7 +84,7 @@ async function saveAll() {
   let hasError = false;
 
   // 1. Identify removed members (ignoring Principal)
-  const currentPersonIds = members.value.filter(m => m.person_id).map(m => m.person_id);
+  const currentPersonIds = currentMembers.filter(m => m.person_id).map(m => m.person_id);
   const removed = originalMembers.value.filter(o => o.person_id && o.relation !== 'Principal' && !currentPersonIds.includes(o.person_id));
 
   for (const m of removed) {
@@ -159,7 +93,7 @@ async function saveAll() {
   }
 
   // 2. Identify new members to add
-  for (const m of members.value) {
+  for (const m of currentMembers) {
     if (m.isNew || !m.person_id) {
       const formattedDate = formatDateForApi(m.birth_date);
       const res = await familyPersonManager.addMember(familyId, {
@@ -174,7 +108,7 @@ async function saveAll() {
   }
 
   // 3. Identify and update modified existing members (INCLUDING PRINCIPAL)
-  for (const m of members.value) {
+  for (const m of currentMembers) {
     if (m.person_id && !m.isNew) {
       const orig = originalMembers.value.find(o => o.person_id === m.person_id);
       if (orig) {
@@ -214,7 +148,6 @@ async function saveAll() {
 function clearSelection() {
   selectedFamily.value = null;
   members.value = [];
-  editingRows.value = [];
 }
 
 async function updateFamilyDetails(updatedFamily) {
@@ -222,6 +155,7 @@ async function updateFamilyDetails(updatedFamily) {
 
   if (success) {
     Object.assign(selectedFamily.value, updatedFamily);
+    await saveAll();
   }
 }
 </script>
@@ -253,123 +187,19 @@ async function updateFamilyDetails(updatedFamily) {
 
       <h1>Gerenciar Família: {{ selectedFamily.name }}</h1>
 
-      <h2>Dados da Família</h2>
-      <FamilyCRUD
-        :family="selectedFamily"
-        @send="updateFamilyDetails"
-        action_name="Salvar"
-      />
-      
       <div v-if="loadingMembers" class="fullWidth">
         <Loading />
       </div>
       
       <div v-else class="fullWidth membersList">
-        <div class="person-card">
-          <div class="person-header">
-             <h3>Membros da Família</h3>
-          </div>
-
-          <div class="person-content">
-            <div class="members-section">
-              <DataTable 
-                :value="members" 
-                editMode="row" 
-                v-model:editingRows="editingRows"
-                @row-edit-save="onRowEditSave" 
-                @row-edit-cancel="onRowEditCancel"
-                dataKey="_tempId" 
-                tableStyle="min-width: 50rem"
-                class="fullWidth"
-                scrollable
-              >
-                <Column :rowEditor="true" style="width: 10%; min-width: 8rem" bodyStyle="text-align:center" headerStyle="text-align:center">
-                  <template #header>
-                    <div style="width: 100%; display: flex; justify-content: center;">
-                      <Button icon="pi pi-plus" severity="success" text rounded @click="addNewRow" title="Adicionar Membro" />
-                    </div>
-                  </template>
-                </Column>
-
-                <Column header="Ações" style="width: 10%" bodyStyle="text-align:center">
-                  <template #body="slotProps">
-                    <Button 
-                      v-if="slotProps.data.relation !== 'Principal'"
-                      icon="pi pi-trash" 
-                      severity="danger" 
-                      text 
-                      rounded 
-                      @click="removeMember(slotProps.index)" 
-                      title="Remover Membro"
-                    />
-                  </template>
-                </Column>
-
-                <Column field="name" header="Nome">
-                  <template #body="slotProps">
-                    {{ slotProps.data.name || '---' }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <InputText v-model="data[field]" class="fullWidth" placeholder="Nome completo" />
-                  </template>
-                </Column>
-
-                <Column field="relation" header="Relação">
-                  <template #body="slotProps">
-                    {{ slotProps.data.relation || '---' }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <Dropdown 
-                      v-if="data.relation !== 'Principal'"
-                      v-model="data[field]" 
-                      :options="relationOptions" 
-                      placeholder="Selecione" 
-                      class="fullWidth" 
-                    />
-                    <span v-else>Principal</span>
-                  </template>
-                </Column>
-
-                <Column field="birth_date" header="Data de Nascimento">
-                  <template #body="slotProps">
-                    {{ slotProps.data.birth_date || '---' }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <InputMask v-model="data[field]" mask="99/99/9999" placeholder="Ex: 01/12/1999" class="fullWidth" />
-                  </template>
-                </Column>
-
-                <Column field="cpf" header="CPF (opcional)">
-                  <template #body="slotProps">
-                    {{ slotProps.data.cpf || '---' }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <InputMask v-model="data[field]" mask="999.999.999-99" placeholder="000.000.000-00" class="fullWidth" />
-                  </template>
-                </Column>
-
-                <Column field="phone" header="Telefone (opcional)">
-                  <template #body="slotProps">
-                    {{ slotProps.data.phone || '---' }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <InputMask v-model="data[field]" mask="(99) 99999-9999" placeholder="(00) 00000-0000" class="fullWidth" />
-                  </template>
-                </Column>
-
-                <template #empty>
-                  <div style="text-align: center; padding: 20px; color: #999;">
-                    Nenhum membro cadastrado além do titular.
-                  </div>
-                </template>
-              </DataTable>
-            </div>
-          </div>
-        </div>
-
-        <div style="margin-top: 20px; display: flex; justify-content: center; width: 100%;">
-          <Button label="Salvar Todas as Alterações" @click="saveAll" :loading="isSaving" severity="success" class="submitButton borderRound masterActionButton" />
-        </div>
+        <h2>Dados da Família</h2>
+        <FamilyCRUD
+          ref="familyCrudRef"
+          :family="selectedFamily"
+          v-model:members="members"
+          @send="updateFamilyDetails"
+          action_name="Salvar"
+        />
       </div>
     </div>
 

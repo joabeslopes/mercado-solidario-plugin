@@ -6,7 +6,6 @@ import Dropdown from 'primevue/dropdown';
 import Button from 'primevue/button';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
-import showPopup from '../js/myPopup';
 
 const props = defineProps(['members', 'action_name']);
 const emit = defineEmits(['send', 'update:members']);
@@ -25,12 +24,42 @@ const relationOptions = [
   'Outros'
 ];
 
+function createPrincipal() {
+  return {
+    _tempId: `principal-${nextId++}`,
+    name: '',
+    birth_date: '',
+    cpf: '',
+    phone: '',
+    relation: 'Principal'
+  };
+}
+
+function ensurePrincipal() {
+  if (!localMembers.value.some(member => member.relation === 'Principal')) {
+    localMembers.value.unshift(createPrincipal());
+    return true;
+  }
+  return false;
+}
+
 watch(() => props.members, (newValue) => {
+  let changed = false;
+
   if (JSON.stringify(newValue) !== JSON.stringify(localMembers.value)) {
     localMembers.value = newValue ? [...newValue].map(m => ({
       ...m,
       _tempId: m._tempId || m.id || `temp-${nextId++}`
     })) : [];
+    changed = true;
+  }
+
+  if (ensurePrincipal()) {
+    changed = true;
+  }
+
+  if (changed) {
+    emitUpdate();
   }
 }, { deep: false, immediate: true });
 
@@ -55,7 +84,6 @@ function addNewRow() {
 function removeMember(index) {
   const member = localMembers.value[index];
   if (member && member.relation === 'Principal') {
-    showPopup('Aviso', 'O membro Principal não pode ser removido.');
     return;
   }
   localMembers.value.splice(index, 1);
@@ -66,12 +94,10 @@ const onRowEditSave = (event) => {
   let { newData, index } = event;
   
   if (!newData.name || newData.name.trim() === '') {
-    showPopup('Erro', 'O campo Nome é obrigatório.');
     return;
   }
 
   if (!newData.relation || newData.relation.trim() === '') {
-    showPopup('Erro', 'O campo Relação é obrigatório.');
     return;
   }
 
@@ -81,7 +107,7 @@ const onRowEditSave = (event) => {
 
 const onRowEditCancel = (event) => {
   let { data, index } = event;
-  if (!data.id && (!data.name || data.name.trim() === '')) {
+  if (data.relation !== 'Principal' && !data.id && (!data.name || data.name.trim() === '')) {
     localMembers.value.splice(index, 1);
     emitUpdate();
   }
@@ -97,8 +123,15 @@ function getSyncedMembers() {
   return localMembers.value;
 }
 
+function resetPrincipal() {
+  editingRows.value = [];
+  localMembers.value = [createPrincipal()];
+  emitUpdate();
+}
+
 defineExpose({
-  getSyncedMembers
+  getSyncedMembers,
+  resetPrincipal
 });
 
 function saveAll() {
@@ -107,7 +140,6 @@ function saveAll() {
 
   const invalid = localMembers.value.some(m => !m.relation || m.relation.trim() === '');
   if (invalid) {
-    showPopup('Erro', 'Existem membros com o campo Relação vazio.');
     return;
   }
 
@@ -186,7 +218,7 @@ function formatDateForDisplay(dateStr) {
         </template>
       </Column>
 
-      <Column field="cpf" header="CPF (opcional)">
+      <Column field="cpf" header="CPF">
         <template #body="slotProps">
           {{ slotProps.data.cpf || '---' }}
         </template>
@@ -195,7 +227,7 @@ function formatDateForDisplay(dateStr) {
         </template>
       </Column>
 
-      <Column field="phone" header="Telefone (opcional)">
+      <Column field="phone" header="Telefone">
         <template #body="slotProps">
           {{ slotProps.data.phone || '---' }}
         </template>
