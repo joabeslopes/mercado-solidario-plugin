@@ -16,10 +16,10 @@ class EntityPerson extends Base\Model {
 
     public int $person_id;
     public int $entity_id;
-    public string $status = 'planned';
+    public string $status = 'planejado';
     public string $notes = '';
 
-    private array $allowed_status = ['planned', 'active', 'completed', 'inactive'];
+    private array $allowed_status = ['planejado', 'ativo', 'concluido', 'inativo'];
 
     public function __construct() {
         register_activation_hook(
@@ -36,7 +36,7 @@ class EntityPerson extends Base\Model {
         $columns = [
             'entity_id bigint(20) unsigned NOT NULL',
             'person_id bigint(20) unsigned NOT NULL',
-            'status varchar(20) NOT NULL DEFAULT \'planned\'',
+            'status varchar(20) NOT NULL DEFAULT \'planejado\'',
             'notes text',
             'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
             'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
@@ -62,7 +62,7 @@ class EntityPerson extends Base\Model {
     public function set_status($status): void {
         $sanit_status = sanitize_text_field($status ?? '');
         if (!$sanit_status){
-            $sanit_status = 'planned';
+            $sanit_status = 'planejado';
         };
 
         if (in_array($sanit_status, $this->allowed_status)) {
@@ -116,7 +116,7 @@ class EntityPerson extends Base\Model {
             return DatabaseManager::update(
                 self::TABLE_NAME,
                 [
-                    'status' => $this->status ?? 'planned',
+                    'status' => $this->status ?? 'planejado',
                     'notes'  => $this->notes ?? '',
                 ],
                 ['entity_id' => $this->entity_id, 'person_id' => $this->person_id],
@@ -127,7 +127,7 @@ class EntityPerson extends Base\Model {
             $data = [
                 'entity_id' => $this->entity_id,
                 'person_id' => $this->person_id,
-                'status'    => $this->status ?? 'planned',
+                'status'    => $this->status ?? 'planejado',
                 'notes'     => $this->notes ?? '',
             ];
 
@@ -286,7 +286,7 @@ class EntityPerson extends Base\Model {
 
         $entity_person->set_person_id($person_id);
         $entity_person->set_entity_id($entity_id);
-        $entity_person->set_status($data['status'] ?? 'planned');
+        $entity_person->set_status($data['status'] ?? 'planejado');
         $entity_person->set_notes($data['notes'] ?? '');
 
         if ($entity_person->save()) {

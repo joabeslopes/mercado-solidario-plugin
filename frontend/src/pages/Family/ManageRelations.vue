@@ -24,10 +24,10 @@ const isRelationSaving = ref(false);
 const entities = ref([]);
 
 const statusOptions = [
-  { value: 'planned', label: 'Planejada' },
-  { value: 'active', label: 'Ativa' },
-  { value: 'completed', label: 'Concluída' },
-  { value: 'inactive', label: 'Inativa' }
+  { value: 'planejado', label: 'Planejado' },
+  { value: 'ativo', label: 'Ativo' },
+  { value: 'concluido', label: 'Concluido' },
+  { value: 'inativo', label: 'Inativo' }
 ];
 
 function resolveFamily() {
@@ -93,7 +93,7 @@ function addNewRelationRow(member) {
     _uid: `new-${member.id}-${Date.now()}`,
     person_id: member.id,
     entity_id: null,
-    status: 'planned',
+    status: 'planejado',
     notes: '',
     isNew: true
   };

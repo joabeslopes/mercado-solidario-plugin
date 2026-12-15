@@ -20,7 +20,7 @@ class entityPersonManager {
     }
   }
 
-  async addPersonEntity(personId, entityId, status = 'planned', notes = '') {
+  async addPersonEntity(personId, entityId, status = 'planejado', notes = '') {
     const response = await post(`/entity/${entityId}/person`, { person_id: personId, entity_id: entityId, status, notes });
     if (response.ok) {
       showPopup('Sucesso', 'Entidade associada com sucesso');
