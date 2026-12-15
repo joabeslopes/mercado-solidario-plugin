@@ -3,9 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import familiesObj from '../../js/familyManager';
-import familyPersonManager from '../../js/familyPersonManager';
 import entityManager from '../../js/entityManager';
-import entityPersonManager from '../../js/entityPersonManager';
 import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
@@ -55,7 +53,7 @@ async function loadRelationMembers() {
 
   loadingRelationMembers.value = true;
   const members = [];
-  const allMembers = await familyPersonManager.getMembers(relationFamily.value.id);
+  const allMembers = await familiesObj.getMembers(relationFamily.value.id);
 
   if (allMembers && allMembers.length > 0) {
     allMembers.forEach(member => {
@@ -82,7 +80,7 @@ async function loadRelationMembers() {
   familyMembers.value = members;
 
   for (const member of familyMembers.value) {
-    const data = await entityPersonManager.getPersonEntities(member.id);
+    const data = await entityManager.getPersonEntities(member.id);
     member.originalEntities = JSON.parse(JSON.stringify(data));
     member.entities = data.map(item => ({
       ...item,
@@ -161,7 +159,7 @@ async function saveRelations() {
     );
 
     for (const relation of removed) {
-      const ok = await entityPersonManager.removePersonEntity(
+      const ok = await entityManager.removePersonEntity(
         member.id,
         relation.entity_id
       );
@@ -171,7 +169,7 @@ async function saveRelations() {
     for (const relation of current) {
       if (relation.isNew) {
         if (relation.entity_id) {
-          const result = await entityPersonManager.addPersonEntity(
+          const result = await entityManager.addPersonEntity(
             member.id,
             relation.entity_id,
             relation.status,
@@ -191,7 +189,7 @@ async function saveRelations() {
             originalRelation.notes !== relation.notes
           )
         ) {
-          const ok = await entityPersonManager.updatePersonEntity(
+          const ok = await entityManager.updatePersonEntity(
             member.id,
             relation.entity_id,
             relation

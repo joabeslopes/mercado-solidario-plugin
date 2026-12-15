@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import entityManager from '../../js/entityManager';
-import entityPersonManager from '../../js/entityPersonManager';
 import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
 import familiesObj from '../../js/familyManager';
 import showPopup from '../../js/myPopup';
@@ -64,7 +63,7 @@ async function loadPersons() {
   if (!entity.value) return;
 
   loading.value = true;
-  const personRows = await entityPersonManager.getEntityPersons(entity.value.id);
+  const personRows = await entityManager.getEntityPersons(entity.value.id);
 
   persons.value = personRows.map(person => ({
     ...person,
@@ -77,7 +76,7 @@ async function loadPersons() {
 
 async function savePerson(event) {
   const person = event.newData;
-  const ok = await entityPersonManager.updatePersonEntity(
+  const ok = await entityManager.updatePersonEntity(
     person.person_id,
     entity.value.id,
     person
@@ -111,7 +110,7 @@ async function handleAction({ action, item: person }) {
     return;
   }
 
-  const ok = await entityPersonManager.removePersonEntity(
+  const ok = await entityManager.removePersonEntity(
     person.person_id,
     entity.value.id
   );

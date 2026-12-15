@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import FamilyCRUD from '../../components/FamilyCRUD.vue';
 import familiesObj from '../../js/familyManager';
-import familyPersonManager from '../../js/familyPersonManager';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
 
@@ -55,7 +54,7 @@ async function loadMembers() {
   if (!selectedFamily.value) return;
 
   loadingMembers.value = true;
-  const membersList = await familyPersonManager.getMembers(selectedFamily.value.id);
+  const membersList = await familiesObj.getMembers(selectedFamily.value.id);
 
   if (membersList) {
     const mapped = membersList.map(person => ({
@@ -102,13 +101,13 @@ async function saveAll() {
   );
 
   for (const member of removed) {
-    const ok = await familyPersonManager.removeMember(familyId, member.person_id);
+    const ok = await familiesObj.removeMember(familyId, member.person_id);
     if (!ok) hasError = true;
   }
 
   for (const member of currentMembers) {
     if (member.isNew || !member.person_id) {
-      const result = await familyPersonManager.addMember(familyId, {
+      const result = await familiesObj.addMember(familyId, {
         name: member.name,
         relation: member.relation,
         birth_date: formatDateForApi(member.birth_date),
@@ -136,7 +135,7 @@ async function saveAll() {
 
     if (!isChanged) continue;
 
-    const result = await familyPersonManager.updateMember(familyId, {
+    const result = await familiesObj.updateMember(familyId, {
       person_id: member.person_id,
       name: member.name,
       relation: member.relation,
