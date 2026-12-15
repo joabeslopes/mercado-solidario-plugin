@@ -118,7 +118,6 @@ function onRowEditCancel(event) {
       <Column
         v-if="editable"
         :rowEditor="true"
-        :header="addButton ? '' : 'Editar'"
         :style="editorStyle"
         bodyStyle="text-align:center"
         headerStyle="text-align:center"
