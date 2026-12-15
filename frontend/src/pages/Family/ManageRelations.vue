@@ -6,6 +6,7 @@ import familiesObj from '../../js/familyManager';
 import familyPersonManager from '../../js/familyPersonManager';
 import entityManager from '../../js/entityManager';
 import entityPersonManager from '../../js/entityPersonManager';
+import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
 import Select from 'primevue/select';
@@ -23,12 +24,7 @@ const relationEditingRows = ref([]);
 const isRelationSaving = ref(false);
 const entities = ref([]);
 
-const statusOptions = [
-  { value: 'planejado', label: 'Planejado' },
-  { value: 'ativo', label: 'Ativo' },
-  { value: 'concluido', label: 'Concluido' },
-  { value: 'inativo', label: 'Inativo' }
-];
+const statusOptions = entityPersonStatusOptions;
 
 function resolveFamily() {
   const routeFamily = router.options.history.state?.family;

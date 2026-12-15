@@ -177,9 +177,9 @@ onMounted(async () => {
   <div class="divPage">
     <div class="divSubpage blackPage borderRound">
       <Button
-        label="Voltar para Busca"
+        label="Voltar"
         icon="pi pi-arrow-left"
-        @click="router.push('/search')"
+        @click="router.back()"
         style="margin-bottom: 20px;"
       />
 

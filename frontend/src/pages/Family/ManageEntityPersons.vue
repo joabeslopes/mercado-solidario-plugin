@@ -5,6 +5,7 @@ import Loading from '../../components/Loading.vue';
 import EntityPersonResult from '../../components/EntityPersonResult.vue';
 import entityManager from '../../js/entityManager';
 import entityPersonManager from '../../js/entityPersonManager';
+import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
 import familiesObj from '../../js/familyManager';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
@@ -15,6 +16,10 @@ const router = useRouter();
 const entity = ref(null);
 const persons = ref([]);
 const loading = ref(false);
+const actions = [
+  { icon: 'users', event: 'family', title: 'Gerenciar Família', severity: 'success' },
+  { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
+];
 
 async function resolveEntity() {
   const routeEntity = router.options.history.state?.entity;
@@ -48,6 +53,51 @@ async function loadPersons() {
   loading.value = false;
 }
 
+async function savePerson(person) {
+  const ok = await entityPersonManager.updatePersonEntity(
+    person.person_id,
+    entity.value.id,
+    person
+  );
+
+  if (ok) {
+    await loadPersons();
+  }
+}
+
+async function handleAction({ action, person }) {
+  if (action.event === 'family') {
+    const families = await familiesObj.searchFamilies({ id: person.family_id });
+    const family = families?.find(
+      item => Number(item.id) === Number(person.family_id)
+    );
+
+    if (family) {
+      router.push({
+        name: 'manage-family',
+        params: { id: family.id },
+        state: { family }
+      });
+    }
+    return;
+  }
+
+  if (action.event !== 'delete') return;
+
+  if (!confirm(`Tem certeza que deseja excluir a associação com "${person.name}"?`)) {
+    return;
+  }
+
+  const ok = await entityPersonManager.removePersonEntity(
+    person.person_id,
+    entity.value.id
+  );
+
+  if (ok) {
+    await loadPersons();
+  }
+}
+
 onMounted(async () => {
   await resolveEntity();
   await loadPersons();
@@ -72,7 +122,14 @@ onMounted(async () => {
         </div>
 
         <div v-else class="fullWidth">
-          <EntityPersonResult :persons="persons" :actions="[]" />
+          <EntityPersonResult
+            :persons="persons"
+            :actions="actions"
+            :status-options="entityPersonStatusOptions"
+            editable
+            @action="handleAction"
+            @save="savePerson"
+          />
         </div>
       </template>
     </div>
