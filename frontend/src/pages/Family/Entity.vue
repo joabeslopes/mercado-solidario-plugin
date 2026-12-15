@@ -1,15 +1,13 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import entityManager from '../../js/entityManager';
 import showPopup from '../../js/myPopup';
 
 const router = useRouter();
 const entities = ref([]);
-const entityName = ref('');
+const editingRows = ref([]);
 const loading = ref(false);
 const actions = [
   { icon: 'users', event: 'manage', title: 'Cadastros', severity: 'success' },
@@ -23,6 +21,11 @@ const columns = [
     editor: 'input'
   }
 ];
+const addButton = {
+  icon: 'plus',
+  title: 'Adicionar Entidade',
+  severity: 'success'
+};
 
 async function loadEntities() {
   loading.value = true;
@@ -30,18 +33,24 @@ async function loadEntities() {
   loading.value = false;
 }
 
-async function createEntity() {
-  const name = entityName.value.trim();
+async function createEntity(name) {
   if (!name) {
     showPopup('Erro', 'Informe o nome da entidade.');
-    return;
+    return null;
   }
 
-  const entity = await entityManager.createEntity(name);
-  if (entity) {
-    entities.value.push(entity);
-    entityName.value = '';
-  }
+  return entityManager.createEntity(name);
+}
+
+function addEntity() {
+  const entity = {
+    id: `new-${Date.now()}`,
+    name: '',
+    isNew: true
+  };
+
+  entities.value.push(entity);
+  editingRows.value = [entity];
 }
 
 async function saveEntity(event) {
@@ -50,6 +59,17 @@ async function saveEntity(event) {
 
   if (!name) {
     showPopup('Erro', 'Informe o nome da entidade.');
+    return;
+  }
+
+  if (entity.isNew) {
+    const createdEntity = await createEntity(name);
+    if (!createdEntity) return;
+
+    const index = entities.value.findIndex(item => item.id === entity.id);
+    if (index !== -1) {
+      entities.value[index] = createdEntity;
+    }
     return;
   }
 
@@ -64,6 +84,12 @@ async function saveEntity(event) {
 
     entities.value[index] = updatedEntity;
   }
+}
+
+function cancelEntity(event) {
+  if (!event.data.isNew) return;
+
+  entities.value.splice(event.index, 1);
 }
 
 async function deleteEntity(entity) {
@@ -101,36 +127,20 @@ onMounted(loadEntities);
     <div class="divSubpage blackPage borderRound">
       <h1>Entidades</h1>
 
-      <div class="entityForm">
-        <InputText v-model="entityName" placeholder="Nome da entidade" class="fullWidth" />
-        <Button label="Cadastrar" icon="pi pi-plus" @click="createEntity" />
-      </div>
-
       <FamilyDataTable
         :rows="entities"
         :columns="columns"
         :actions="actions"
+        :add-button="addButton"
         :loading="loading"
+        v-model:editingRows="editingRows"
         table-style="min-width: 30rem"
         editable
+        @add="addEntity"
         @action="handleAction"
         @save="saveEntity"
+        @cancel="cancelEntity"
       />
     </div>
   </div>
 </template>
-
-<style scoped>
-.entityForm {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-  margin-bottom: 20px;
-}
-
-@media (max-width: 768px) {
-  .entityForm {
-    flex-direction: column;
-  }
-}
-</style>
