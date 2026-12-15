@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import familiesObj from '../../js/familyManager';
 import FamilyCRUD from '../../components/FamilyCRUD.vue';
-import FamilyResult from '../../components/FamilyResult.vue';
+import FamilyDataTable from '../../components/FamilyDataTable.vue';
 
 const router = useRouter();
 const family = familiesObj.getEmptyFamily();
@@ -14,6 +14,18 @@ const familyActions = [
   { icon: 'pencil', event: 'edited', title: 'Gerenciar Família', severity: 'secondary' },
   { icon: 'building', event: 'select', title: 'Gerenciar Associações', severity: 'success' },
   { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
+];
+const familyColumns = [
+  { field: 'name', header: 'Nome responsável', sortable: true },
+  { field: 'year', header: 'Ano', sortable: true },
+  { field: 'period', header: 'Período', sortable: true },
+  { field: 'cpf', header: 'CPF' },
+  { field: 'phone', header: 'Telefone' },
+  { field: 'birth_date', header: 'Data de nascimento' },
+  { field: 'addr_cep', header: 'CEP' },
+  { field: 'addr_number', header: 'Nº' },
+  { field: 'addr_compl', header: 'Compl.' },
+  { field: 'notes', header: 'Obs.', style: 'min-width: 20rem' }
 ];
 
 async function search(familyToSearch) {
@@ -44,7 +56,7 @@ function selectRelationFamily(familyToManage) {
   });
 }
 
-function handleFamilyAction({ action, family: familyToManage }) {
+function handleFamilyAction({ action, item: familyToManage }) {
   const handlers = {
     edited: selectFamily,
     select: selectRelationFamily,
@@ -68,8 +80,9 @@ function handleFamilyAction({ action, family: familyToManage }) {
       </div>
       <div v-else class="miniSubPage fullWidth">
         <h2>Resultados</h2>
-        <FamilyResult
-          :families="familiesObj.families.value"
+        <FamilyDataTable
+          :rows="familiesObj.families.value"
+          :columns="familyColumns"
           :actions="familyActions"
           @action="handleFamilyAction"
         />

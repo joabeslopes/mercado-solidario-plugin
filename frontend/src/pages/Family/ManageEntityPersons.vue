@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
-import EntityPersonResult from '../../components/EntityPersonResult.vue';
+import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import entityManager from '../../js/entityManager';
 import entityPersonManager from '../../js/entityPersonManager';
 import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
@@ -19,6 +19,28 @@ const loading = ref(false);
 const actions = [
   { icon: 'users', event: 'family', title: 'Gerenciar Família', severity: 'success' },
   { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
+];
+const columns = [
+  { field: 'family_year', header: 'Ano', sortable: true },
+  { field: 'family_period', header: 'Período', sortable: true },
+  { field: 'name', header: 'Nome', sortable: true },
+  { field: 'cpf', header: 'CPF' },
+  { field: 'phone', header: 'Telefone' },
+  { field: 'birth_date', header: 'Data de nascimento' },
+  {
+    field: 'status',
+    header: 'Status',
+    editor: 'select',
+    options: entityPersonStatusOptions,
+    optionLabel: 'label',
+    optionValue: 'value'
+  },
+  {
+    field: 'notes',
+    header: 'Observações',
+    style: 'min-width: 20rem',
+    editor: 'textarea'
+  }
 ];
 
 async function resolveEntity() {
@@ -53,7 +75,8 @@ async function loadPersons() {
   loading.value = false;
 }
 
-async function savePerson(person) {
+async function savePerson(event) {
+  const person = event.newData;
   const ok = await entityPersonManager.updatePersonEntity(
     person.person_id,
     entity.value.id,
@@ -65,7 +88,7 @@ async function savePerson(person) {
   }
 }
 
-async function handleAction({ action, person }) {
+async function handleAction({ action, item: person }) {
   if (action.event === 'family') {
     const families = await familiesObj.searchFamilies({ id: person.family_id });
     const family = families?.find(
@@ -122,10 +145,12 @@ onMounted(async () => {
         </div>
 
         <div v-else class="fullWidth">
-          <EntityPersonResult
-            :persons="persons"
+          <FamilyDataTable
+            :rows="persons"
+            :columns="columns"
             :actions="actions"
-            :status-options="entityPersonStatusOptions"
+            data-key="_rowKey"
+            table-style="min-width: 55rem"
             editable
             @action="handleAction"
             @save="savePerson"

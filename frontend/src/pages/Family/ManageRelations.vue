@@ -9,10 +9,7 @@ import entityPersonManager from '../../js/entityPersonManager';
 import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
-import Select from 'primevue/select';
-import Textarea from 'primevue/textarea';
-import DataTable from 'primevue/datatable';
-import Column from 'primevue/column';
+import FamilyDataTable from '../../components/FamilyDataTable.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -25,6 +22,19 @@ const isRelationSaving = ref(false);
 const entities = ref([]);
 
 const statusOptions = entityPersonStatusOptions;
+const relationActions = [
+  {
+    icon: 'trash',
+    event: 'remove',
+    title: 'Remover Associação',
+    severity: 'danger'
+  }
+];
+const addButton = {
+  icon: 'plus',
+  title: 'Adicionar Associação',
+  severity: 'success'
+};
 
 function resolveFamily() {
   const routeFamily = router.options.history.state?.family;
@@ -215,6 +225,50 @@ function getStatusLabel(status) {
   return option ? option.label : status;
 }
 
+function getRelationColumns() {
+  return [
+    {
+      field: 'entity_id',
+      header: 'Entidade',
+      format: getEntityName,
+      editor: 'select',
+      options: entities.value,
+      optionLabel: 'name',
+      optionValue: 'id',
+      placeholder: 'Selecione',
+      filter: true,
+      editorCondition: data => data.isNew,
+      editorFallback: 'text'
+    },
+    {
+      field: 'status',
+      header: 'Status',
+      format: getStatusLabel,
+      editor: 'select',
+      options: statusOptions,
+      optionLabel: 'label',
+      optionValue: 'value'
+    },
+    {
+      field: 'notes',
+      header: 'Observações',
+      editor: 'textarea',
+      rows: 1
+    }
+  ];
+}
+
+function handleAction({ action, item }) {
+  if (action.event === 'remove') {
+    const member = familyMembers.value.find(
+      itemMember => itemMember.entities.includes(item)
+    );
+    if (member) {
+      removeRelation(member, item.entity_id);
+    }
+  }
+}
+
 onMounted(async () => {
   resolveFamily();
   entities.value = await entityManager.getEntities();
@@ -246,98 +300,29 @@ onMounted(async () => {
             </div>
 
             <div class="person-content">
-              <DataTable
-                :value="member.entities"
-                editMode="row"
+              <FamilyDataTable
+                :rows="member.entities"
+                :columns="getRelationColumns()"
+                :actions="relationActions"
+                :add-button="addButton"
                 v-model:editingRows="relationEditingRows"
-                @row-edit-save="(event) => onRelationRowEditSave(event, member)"
-                @row-edit-cancel="(event) => onRelationRowEditCancel(event, member)"
-                dataKey="_uid"
-                tableStyle="min-width: 50rem"
-                class="fullWidth"
-                scrollable
+                data-key="_uid"
+                table-style="min-width: 50rem"
+                editor-style="width: 10%; min-width: 8rem"
+                actions-style="width: 10%"
+                actions-body-style="text-align:center"
+                editable
+                @add="addNewRelationRow(member)"
+                @action="handleAction"
+                @save="(event) => onRelationRowEditSave(event, member)"
+                @cancel="(event) => onRelationRowEditCancel(event, member)"
               >
-                <Column
-                  :rowEditor="true"
-                  style="width: 10%; min-width: 8rem"
-                  bodyStyle="text-align:center"
-                  headerStyle="text-align:center"
-                >
-                  <template #header>
-                    <div style="width: 100%; display: flex; justify-content: center;">
-                      <Button
-                        icon="pi pi-plus"
-                        severity="success"
-                        text
-                        rounded
-                        @click="addNewRelationRow(member)"
-                        title="Adicionar Associação"
-                      />
-                    </div>
-                  </template>
-                </Column>
-
-                <Column header="Ações" style="width: 10%" bodyStyle="text-align:center">
-                  <template #body="slotProps">
-                    <Button
-                      icon="pi pi-trash"
-                      severity="danger"
-                      text
-                      rounded
-                      @click="removeRelation(member, slotProps.data.entity_id)"
-                    />
-                  </template>
-                </Column>
-
-                <Column field="entity_id" header="Entidade">
-                  <template #body="slotProps">
-                    {{ getEntityName(slotProps.data.entity_id) }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <Select
-                      v-if="data.isNew"
-                      v-model="data[field]"
-                      :options="entities"
-                      optionLabel="name"
-                      optionValue="id"
-                      placeholder="Selecione"
-                      filter
-                      class="fullWidth"
-                    />
-                    <span v-else>{{ getEntityName(data[field]) }}</span>
-                  </template>
-                </Column>
-
-                <Column field="status" header="Status">
-                  <template #body="slotProps">
-                    {{ getStatusLabel(slotProps.data.status) }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <Select
-                      v-model="data[field]"
-                      :options="statusOptions"
-                      optionLabel="label"
-                      optionValue="value"
-                      class="fullWidth"
-                    />
-                  </template>
-                </Column>
-
-                <Column field="notes" header="Observações">
-                  <template #body="slotProps">
-                    {{ slotProps.data.notes }}
-                  </template>
-                  <template #editor="{ data, field }">
-                    <Textarea v-model="data[field]" rows="1" class="fullWidth" />
-                  </template>
-                </Column>
-
                 <template #empty>
                   <div style="text-align: center; padding: 20px; color: #999;">
                     Nenhuma associação encontrada. Clique no + para adicionar.
                   </div>
                 </template>
-              </DataTable>
+              </FamilyDataTable>
             </div>
           </div>
 
