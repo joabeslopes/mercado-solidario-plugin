@@ -189,11 +189,33 @@ class EntityPerson extends Base\Model {
         return $result;
     }
 
-    public function get_persons_by_entity(int $entity_id): array {
+    public function get_persons_by_entity(int $entity_id, array $filters = []): array {
         $entity_person_table = self::get_table_name();
         $family_person_table = FamilyPerson::get_table_name();
         $family_table = Family::get_table_name();
         $person_table = Person::get_table_name();
+
+        $where_clauses = ['ep.entity_id = %d'];
+        $values = [$entity_id];
+
+        // Optional filters: only the ones that were sent are applied
+        if (!empty($filters['year'])) {
+            $where_clauses[] = 'f.year = %d';
+            $values[] = (int) $filters['year'];
+        }
+        if (!empty($filters['period'])) {
+            $where_clauses[] = 'f.period = %d';
+            $values[] = (int) $filters['period'];
+        }
+        if (!empty($filters['status'])) {
+            $status = sanitize_text_field($filters['status']);
+            if (in_array($status, $this->allowed_status)) {
+                $where_clauses[] = 'ep.status = %s';
+                $values[] = $status;
+            }
+        }
+
+        $where_sql = implode(' AND ', $where_clauses);
 
         $query = "
             SELECT
@@ -214,11 +236,11 @@ class EntityPerson extends Base\Model {
                 ON fp.family_id = f.id
             JOIN {$person_table} p
                 ON fp.person_id = p.id
-            WHERE ep.entity_id = %d
+            WHERE {$where_sql}
             ORDER BY fp.family_id DESC, p.name ASC
         ";
 
-        return DatabaseManager::get_results($query, [$entity_id]) ?: [];
+        return DatabaseManager::get_results($query, $values) ?: [];
     }
 
     public function update_status(int $person_id, int $entity_id, string $status): bool {
@@ -259,7 +281,12 @@ class EntityPerson extends Base\Model {
             $persons = $this->get_by_person((int) $person_id);
             return $this->success_response($persons);
         } elseif ($entity_id) {
-            $persons = $this->get_persons_by_entity((int) $entity_id);
+            $filters = [
+                'year'   => $request->get_param('year'),
+                'period' => $request->get_param('period'),
+                'status' => $request->get_param('status'),
+            ];
+            $persons = $this->get_persons_by_entity((int) $entity_id, $filters);
             return $this->success_response($persons);
         } else {
             return $this->error_response('Parâmetros inválidos', 400);

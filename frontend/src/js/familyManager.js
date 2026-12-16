@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { get, post, put, del } from './myApiClient';
 import showPopup from './myPopup';
+import buildQueryString from './buildQueryString';
 
 class familyManager {
 
@@ -121,25 +122,8 @@ class familyManager {
   };
 
   async searchFamilies(filter){
-    const params = new URLSearchParams();
-
-    if (filter === null || filter === undefined || typeof filter !== 'object' || Object.keys(filter).length === 0){
-      params.append('year', new Date().getFullYear());
-    } else {
-      Object.entries(filter).forEach(([key, value]) => {
-        const isEmpty = typeof value === 'string' && value.trim() === '';
-        const isNull = value === null || value === undefined;
-
-        if (!isEmpty && !isNull){
-          if (typeof value === 'string'){
-            value = value.trim();
-          };
-          params.append(key, value);
-        };
-      });
-    };
-
-    const queryString = params.toString();
+    const isEmptyFilter = filter === null || filter === undefined || typeof filter !== 'object' || Object.keys(filter).length === 0;
+    const queryString = buildQueryString(isEmptyFilter ? { year: new Date().getFullYear() } : filter);
     const response = await get(`/family?${queryString}`);
 
     if (response.ok){

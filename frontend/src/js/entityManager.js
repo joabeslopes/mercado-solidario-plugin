@@ -1,5 +1,6 @@
 import { get, post, put, del } from './myApiClient';
 import showPopup from './myPopup';
+import buildQueryString from './buildQueryString';
 
 class entityManager {
   // Entity CRUD (/entity)
@@ -65,8 +66,10 @@ class entityManager {
     }
   }
 
-  async getEntityPersons(entityId) {
-    const response = await get(`/entity/${entityId}/person`);
+  async getEntityPersons(entityId, filter = {}) {
+    const queryString = buildQueryString(filter);
+    const url = `/entity/${entityId}/person` + (queryString ? `?${queryString}` : '');
+    const response = await get(url);
     if (response.ok) {
       return response.data;
     } else {

@@ -8,6 +8,8 @@ import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
 import familiesObj from '../../js/familyManager';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
+import InputNumber from 'primevue/inputnumber';
+import Select from 'primevue/select';
 
 const route = useRoute();
 const router = useRouter();
@@ -15,6 +17,20 @@ const router = useRouter();
 const entity = ref(null);
 const persons = ref([]);
 const loading = ref(false);
+
+// Only filled fields are sent; the query string is built dynamically by getEntityPersons
+const { year, period } = familiesObj.getEmptyFamily();
+const filter = ref({ year, period, status: '' });
+
+const periods = [
+  { label: '1 (Janeiro a Junho)', value: 1 },
+  { label: '2 (Julho a Dezembro)', value: 2 },
+  { label: 'Todos', value: '' }
+];
+const statusFilterOptions = [
+  ...entityPersonStatusOptions,
+  { value: '', label: 'Todos' }
+];
 const actions = [
   { icon: 'users', event: 'family', title: 'Gerenciar Família', severity: 'success' },
   { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
@@ -63,7 +79,7 @@ async function loadPersons() {
   if (!entity.value) return;
 
   loading.value = true;
-  const personRows = await entityManager.getEntityPersons(entity.value.id);
+  const personRows = await entityManager.getEntityPersons(entity.value.id, filter.value);
 
   persons.value = personRows.map(person => ({
     ...person,
@@ -120,15 +136,13 @@ async function handleAction({ action, item: person }) {
   }
 }
 
-onMounted(async () => {
-  await resolveEntity();
-  await loadPersons();
-});
+// Persons are only loaded when the user clicks "Buscar"
+onMounted(resolveEntity);
 </script>
 
 <template>
   <div class="divPage">
-    <div class="divSubpage blackPage borderRound">
+    <div class="divSubpage blackPage borderRound subpageSearch">
       <Button
         label="Voltar para Entidades"
         icon="pi pi-arrow-left"
@@ -137,25 +151,43 @@ onMounted(async () => {
       />
 
       <template v-if="entity">
-        <h1>Cadastros relacionados: {{ entity.name }}</h1>
+        <h2>Cadastros relacionados: {{ entity.name }}</h2>
 
-        <div v-if="loading" class="fullWidth">
-          <Loading />
-        </div>
-
-        <div v-else class="fullWidth">
-          <FamilyDataTable
-            :rows="persons"
-            :columns="columns"
-            :actions="actions"
-            data-key="_rowKey"
-            table-style="min-width: 55rem"
-            editable
-            @action="handleAction"
-            @save="savePerson"
-          />
+        <div class="divSubpage borderRound fullWidth">
+          <div class="field fullWidth">
+            <p>Ano</p>
+            <InputNumber v-model="filter.year" :useGrouping="false" class="fullWidth" />
+          </div>
+          <div class="field fullWidth">
+            <p>Período</p>
+            <Select v-model="filter.period" :options="periods" optionLabel="label" optionValue="value" placeholder="Selecione o período" class="fullWidth" />
+          </div>
+          <div class="field fullWidth">
+            <p>Status</p>
+            <Select v-model="filter.status" :options="statusFilterOptions" optionLabel="label" optionValue="value" placeholder="Selecione o status" class="fullWidth" />
+          </div>
+          <Button label="Buscar" @click="loadPersons" class="submitButton borderRound searchButton" />
         </div>
       </template>
+    </div>
+
+    <div class="divSubpage blackPage borderRound">
+      <div v-if="loading">
+        <Loading />
+      </div>
+      <div v-else class="miniSubPage fullWidth">
+        <h2>Resultados</h2>
+        <FamilyDataTable
+          :rows="persons"
+          :columns="columns"
+          :actions="actions"
+          data-key="_rowKey"
+          table-style="min-width: 55rem"
+          editable
+          @action="handleAction"
+          @save="savePerson"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -163,5 +195,13 @@ onMounted(async () => {
 <style scoped>
 .fullWidth {
   width: 100%;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.searchButton {
+  width: 15%;
 }
 </style>
