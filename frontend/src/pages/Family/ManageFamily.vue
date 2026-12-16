@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import FamilyCRUD from '../../components/FamilyCRUD.vue';
+import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
@@ -11,10 +12,11 @@ const route = useRoute();
 const router = useRouter();
 
 const selectedFamily = ref(null);
+const familyForm = ref(null);
 const members = ref([]);
 const originalMembers = ref([]);
 const loadingMembers = ref(false);
-const familyCrudRef = ref(null);
+const personCrudRef = ref(null);
 
 function formatDateForApi(dateStr) {
   if (!dateStr) return null;
@@ -44,7 +46,9 @@ function resolveFamily() {
     family => Number(family.id) === familyId
   ) || null;
 
-  if (!selectedFamily.value) {
+  if (selectedFamily.value) {
+    familyForm.value = { ...selectedFamily.value };
+  } else {
     showPopup('Erro', 'Família não encontrada.');
     router.replace('/search');
   }
@@ -74,8 +78,8 @@ async function loadMembers() {
 }
 
 async function saveAll() {
-  const currentMembers = familyCrudRef.value
-    ? familyCrudRef.value.getSyncedMembers()
+  const currentMembers = personCrudRef.value
+    ? personCrudRef.value.getSyncedMembers()
     : members.value;
 
   const invalid = currentMembers.some(
@@ -157,7 +161,20 @@ async function saveAll() {
   }
 }
 
-async function updateFamilyDetails(updatedFamily) {
+async function updateFamilyDetails() {
+  const currentMembers = personCrudRef.value
+    ? personCrudRef.value.getSyncedMembers()
+    : members.value;
+  const titular = currentMembers.find(member => member.relation === 'Titular');
+  const updatedFamily = { ...familyForm.value };
+
+  if (titular) {
+    updatedFamily.name = titular.name;
+    updatedFamily.cpf = titular.cpf;
+    updatedFamily.phone = titular.phone;
+    updatedFamily.birth_date = titular.birth_date;
+  }
+
   const success = await familiesObj.updateFamily(updatedFamily);
 
   if (success) {
@@ -191,12 +208,17 @@ onMounted(async () => {
 
         <div v-else class="fullWidth membersList">
           <h2>Dados da Família</h2>
-          <FamilyCRUD
-            ref="familyCrudRef"
-            :family="selectedFamily"
+          <FamilyCRUD v-model:family="familyForm" />
+
+          <FamilyPersonCRUD
+            ref="personCrudRef"
             v-model:members="members"
-            @send="updateFamilyDetails"
-            action_name="Salvar"
+          />
+
+          <Button
+            label="Salvar"
+            @click="updateFamilyDetails"
+            class="submitButton borderRound masterActionButton"
           />
         </div>
       </template>
@@ -213,5 +235,11 @@ onMounted(async () => {
 
 .fullWidth {
   width: 100%;
+}
+
+.masterActionButton {
+  width: 20%;
+  margin-top: 10px;
+  align-self: center;
 }
 </style>

@@ -6,14 +6,11 @@ import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
-import FamilyPersonCRUD from './FamilyPersonCRUD.vue';
 
-const props = defineProps(['family', 'members', 'action_name']);
-const emit = defineEmits(['send', 'update:family', 'update:members']);
+const props = defineProps(['family', 'action_name']);
+const emit = defineEmits(['send', 'update:family']);
 
 const newFamily = ref({...props.family});
-const localMembers = ref([]);
-const personCrudRef = ref(null);
 
 function normalizePeriod(period) {
   if (period === '' || period === null || period === undefined) {
@@ -42,52 +39,15 @@ watch(newFamily, (newValue) => {
   emit('update:family', newValue);
 }, { deep: true });
 
-watch(() => props.members, (newValue) => {
-  if (JSON.stringify(newValue) !== JSON.stringify(localMembers.value)) {
-    localMembers.value = newValue ? [...newValue] : [];
-  }
-}, { deep: false, immediate: true });
-
-watch(localMembers, (newValue) => {
-  emit('update:members', newValue);
-}, { deep: true });
-
 const periods = ref([
     { label: '1 (Janeiro a Junho)', value: 1 },
     { label: '2 (Julho a Dezembro)', value: 2 },
     { label: 'Todos', value: '' }
 ]);
 
-function getSyncedMembers() {
-  return personCrudRef.value ? personCrudRef.value.getSyncedMembers() : localMembers.value;
-}
-
-function resetTitular() {
-  if (personCrudRef.value) {
-    personCrudRef.value.resetTitular();
-  } else {
-    localMembers.value = [];
-  }
-}
-
 function sendFamily() {
-  const members = getSyncedMembers();
-  const titular = members.find(member => member.relation === 'Titular');
-
-  if (titular) {
-    newFamily.value.name = titular.name;
-    newFamily.value.cpf = titular.cpf;
-    newFamily.value.phone = titular.phone;
-    newFamily.value.birth_date = titular.birth_date;
-  }
-
   emit('send', newFamily.value);
 }
-
-defineExpose({
-  getSyncedMembers,
-  resetTitular
-});
 
 </script>
 
@@ -124,11 +84,6 @@ defineExpose({
         <p>Observações</p>
         <Textarea v-model="newFamily.notes" rows="3" class="fullWidth" />
     </div>
-
-    <FamilyPersonCRUD
-      ref="personCrudRef"
-      v-model:members="localMembers"
-    />
 
     <p></p>
     <Button v-if="props.action_name" :label="props.action_name" @click="sendFamily" class="submitButton borderRound familyActionButton" />

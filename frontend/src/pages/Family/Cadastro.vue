@@ -1,18 +1,19 @@
 <script setup>
 import { ref } from 'vue';
 import FamilyCRUD from '../../components/FamilyCRUD.vue';
+import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import Button from 'primevue/button';
 import showPopup from '../../js/myPopup';
 
 const family = ref(familiesObj.getEmptyFamily());
 const members = ref([]);
-const familyCrudRef = ref(null);
+const personCrudRef = ref(null);
 
 async function createFamily() {
-  // 1. Retrieve synced members from the CRUD component
-  const currentMembers = familyCrudRef.value
-    ? familyCrudRef.value.getSyncedMembers()
+  // 1. Retrieve synced members from the members CRUD component
+  const currentMembers = personCrudRef.value
+    ? personCrudRef.value.getSyncedMembers()
     : members.value;
   const titular = currentMembers.find(member => member.relation === 'Titular');
 
@@ -45,7 +46,7 @@ async function createFamily() {
   if (newFamily && newFamily.id) {
     // Reset state after successful creation
     family.value = familiesObj.getEmptyFamily();
-    familyCrudRef.value?.resetTitular();
+    personCrudRef.value?.resetTitular();
   }
 }
 </script>
@@ -60,11 +61,14 @@ async function createFamily() {
       </p>
 
       <div style="display: flex; flex-direction: column; gap: 20px; width: 100%; align-items: center;">
-        <FamilyCRUD 
-          ref="familyCrudRef"
-          :family="family" 
+        <FamilyCRUD
+          :family="family"
+          @update:family="(val) => family = val"
+        />
+
+        <FamilyPersonCRUD
+          ref="personCrudRef"
           v-model:members="members"
-          @update:family="(val) => family = val" 
         />
 
         <Button label="Criar" @click="createFamily" class="submitButton borderRound masterActionButton" />
