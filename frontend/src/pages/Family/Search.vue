@@ -4,11 +4,8 @@ import { useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import familiesObj from '../../js/familyManager';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
-import InputText from 'primevue/inputtext';
-import InputNumber from 'primevue/inputnumber';
-import InputMask from 'primevue/inputmask';
-import Select from 'primevue/select';
-import Button from 'primevue/button';
+import FamilyInputs from '../../components/FamilyInputs.vue';
+import familyFields from '../../js/familyFields';
 
 const router = useRouter();
 const loading = ref(false);
@@ -26,10 +23,17 @@ const filter = ref({
   phone: ''
 });
 
-const periods = [
-  { label: '1 (Janeiro a Junho)', value: 1 },
-  { label: '2 (Julho a Dezembro)', value: 2 },
-  { label: 'Todos', value: '' }
+const filterFields = [
+  { title: 'Família' },
+  familyFields.year,
+  familyFields.period,
+  familyFields.addr_cep,
+  familyFields.addr_number,
+  familyFields.addr_compl,
+  { title: 'Qualquer membro da família' },
+  familyFields.name,
+  familyFields.cpf,
+  familyFields.phone
 ];
 
 const familyActions = [
@@ -93,45 +97,13 @@ function handleFamilyAction({ action, item: familyToManage }) {
   <div class="divPage">
     <div class="divSubpage blackPage borderRound subpageSearch">
       <h2>Buscar famílias</h2>
-      <div class="divSubpage borderRound fullWidth">
-        <h3>Família</h3>
-        <div class="field fullWidth">
-          <p>Ano</p>
-          <InputNumber v-model="filter.year" :useGrouping="false" class="fullWidth" />
-        </div>
-        <div class="field fullWidth">
-          <p>Período</p>
-          <Select v-model="filter.period" :options="periods" optionLabel="label" optionValue="value" placeholder="Selecione o período" class="fullWidth" />
-        </div>
-        <div class="field fullWidth">
-          <p>CEP</p>
-          <InputMask v-model="filter.addr_cep" mask="99999-999" class="fullWidth" />
-        </div>
-        <div class="field fullWidth">
-          <p>Número da casa</p>
-          <InputNumber v-model="filter.addr_number" :useGrouping="false" class="fullWidth" />
-        </div>
-        <div class="field fullWidth">
-          <p>Complemento do endereço</p>
-          <InputText v-model="filter.addr_compl" class="fullWidth" />
-        </div>
-
-        <h3>Qualquer membro da família</h3>
-        <div class="field fullWidth">
-          <p>Nome</p>
-          <InputText v-model="filter.name" placeholder="Nome completo" class="fullWidth" @keyup.enter="search" />
-        </div>
-        <div class="field fullWidth">
-          <p>CPF</p>
-          <InputMask v-model="filter.cpf" mask="999.999.999-99" placeholder="000.000.000-00" class="fullWidth" @keyup.enter="search" />
-        </div>
-        <div class="field fullWidth">
-          <p>Telefone</p>
-          <InputMask v-model="filter.phone" mask="(99) 99999-9999" placeholder="(00) 00000-0000" class="fullWidth" @keyup.enter="search" />
-        </div>
-
-        <Button label="Buscar" @click="search" class="submitButton borderRound searchButton" />
-      </div>
+      <FamilyInputs
+        v-model="filter"
+        :fields="filterFields"
+        action-name="Buscar"
+        submit-on-enter
+        @submit="search"
+      />
     </div>
 
     <div class="divSubpage blackPage borderRound">
@@ -150,13 +122,3 @@ function handleFamilyAction({ action, item: familyToManage }) {
     </div>
   </div>
 </template>
-
-<style scoped>
-.field {
-  margin-bottom: 1rem;
-}
-
-.searchButton {
-  width: 15%;
-}
-</style>

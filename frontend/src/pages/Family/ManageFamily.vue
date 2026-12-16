@@ -2,7 +2,8 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
-import FamilyCRUD from '../../components/FamilyCRUD.vue';
+import FamilyInputs from '../../components/FamilyInputs.vue';
+import familyFields, { normalizePeriod } from '../../js/familyFields';
 import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import showPopup from '../../js/myPopup';
@@ -17,6 +18,15 @@ const members = ref([]);
 const originalMembers = ref([]);
 const loadingMembers = ref(false);
 const personCrudRef = ref(null);
+
+const familyFormFields = [
+  familyFields.year,
+  familyFields.period,
+  familyFields.addr_cep,
+  familyFields.addr_number,
+  familyFields.addr_compl,
+  familyFields.notes
+];
 
 function formatDateForApi(dateStr) {
   if (!dateStr) return null;
@@ -47,7 +57,10 @@ function resolveFamily() {
   ) || null;
 
   if (selectedFamily.value) {
-    familyForm.value = { ...selectedFamily.value };
+    familyForm.value = {
+      ...selectedFamily.value,
+      period: normalizePeriod(selectedFamily.value.period)
+    };
   } else {
     showPopup('Erro', 'Família não encontrada.');
     router.replace('/search');
@@ -208,7 +221,10 @@ onMounted(async () => {
 
         <div v-else class="fullWidth membersList">
           <h2>Dados da Família</h2>
-          <FamilyCRUD v-model:family="familyForm" />
+          <FamilyInputs
+            v-model="familyForm"
+            :fields="familyFormFields"
+          />
 
           <FamilyPersonCRUD
             ref="personCrudRef"

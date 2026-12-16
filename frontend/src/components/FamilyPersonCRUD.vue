@@ -2,6 +2,7 @@
 import { ref, defineEmits, defineProps, watch } from 'vue';
 import Button from 'primevue/button';
 import FamilyDataTable from './FamilyDataTable.vue';
+import familyFields from '../js/familyFields';
 
 const props = defineProps(['members', 'action_name']);
 const emit = defineEmits(['send', 'update:members']);
@@ -21,11 +22,8 @@ const relationOptions = [
 ];
 const columns = [
   {
-    field: 'name',
-    header: 'Nome',
-    format: value => value || '---',
-    editor: 'input',
-    placeholder: 'Nome completo'
+    ...familyFields.name,
+    format: value => value || '---'
   },
   {
     field: 'relation',
@@ -40,28 +38,16 @@ const columns = [
     editorFallback: 'text'
   },
   {
-    field: 'birth_date',
-    header: 'Data de Nascimento',
-    format: formatDateForDisplay,
-    editor: 'input-mask',
-    mask: '99/99/9999',
-    placeholder: 'Ex: 01/12/1999'
+    ...familyFields.birth_date,
+    format: formatDateForDisplay
   },
   {
-    field: 'cpf',
-    header: 'CPF',
-    format: value => value || '---',
-    editor: 'input-mask',
-    mask: '999.999.999-99',
-    placeholder: '000.000.000-00'
+    ...familyFields.cpf,
+    format: value => value || '---'
   },
   {
-    field: 'phone',
-    header: 'Telefone',
-    format: value => value || '---',
-    editor: 'input-mask',
-    mask: '(99) 99999-9999',
-    placeholder: '(00) 00000-0000'
+    ...familyFields.phone,
+    format: value => value || '---'
   }
 ];
 const actions = [

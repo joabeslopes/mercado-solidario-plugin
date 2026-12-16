@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
-import FamilyCRUD from '../../components/FamilyCRUD.vue';
+import FamilyInputs from '../../components/FamilyInputs.vue';
+import familyFields from '../../js/familyFields';
 import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import Button from 'primevue/button';
@@ -9,6 +10,15 @@ import showPopup from '../../js/myPopup';
 const family = ref(familiesObj.getEmptyFamily());
 const members = ref([]);
 const personCrudRef = ref(null);
+
+const familyFormFields = [
+  familyFields.year,
+  familyFields.period,
+  familyFields.addr_cep,
+  familyFields.addr_number,
+  familyFields.addr_compl,
+  familyFields.notes
+];
 
 async function createFamily() {
   // 1. Retrieve synced members from the members CRUD component
@@ -61,9 +71,9 @@ async function createFamily() {
       </p>
 
       <div style="display: flex; flex-direction: column; gap: 20px; width: 100%; align-items: center;">
-        <FamilyCRUD
-          :family="family"
-          @update:family="(val) => family = val"
+        <FamilyInputs
+          v-model="family"
+          :fields="familyFormFields"
         />
 
         <FamilyPersonCRUD
