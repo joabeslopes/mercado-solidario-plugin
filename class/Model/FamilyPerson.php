@@ -43,7 +43,7 @@ class FamilyPerson extends Base\Model {
         $columns = [
             'family_id bigint(20) unsigned NOT NULL',
             'person_id bigint(20) unsigned NOT NULL',
-            'relation varchar(50) NOT NULL DEFAULT \'Titular\'',
+            'relation varchar(50) NOT NULL',
             'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
             'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
         ];

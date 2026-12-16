@@ -36,7 +36,7 @@ class EntityPerson extends Base\Model {
         $columns = [
             'entity_id bigint(20) unsigned NOT NULL',
             'person_id bigint(20) unsigned NOT NULL',
-            'status varchar(20) NOT NULL DEFAULT \'planejado\'',
+            'status varchar(20) NOT NULL',
             'notes text',
             'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
             'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',

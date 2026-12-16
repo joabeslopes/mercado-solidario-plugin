@@ -43,7 +43,7 @@ class Family extends Base\Model {
             'notes text',
             'addr_cep varchar(10) NOT NULL',
             'addr_number int(11) NOT NULL',
-            'addr_compl varchar(100) NOT NULL DEFAULT \'\'',
+            'addr_compl varchar(100)',
             'created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP',
             'updated_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP',
         ];
