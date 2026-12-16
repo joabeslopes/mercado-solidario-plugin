@@ -214,6 +214,26 @@ class EntityPerson extends Base\Model {
                 $values[] = $status;
             }
         }
+        // Person filters, same matching rules as Family::search_family
+        if (!empty($filters['name'])) {
+            $where_clauses[] = 'p.name LIKE %s';
+            $values[] = '%' . DatabaseManager::esc_like(sanitize_text_field($filters['name'])) . '%';
+        }
+        if (!empty($filters['cpf'])) {
+            $sanit_cpf = strtoupper(sanitize_text_field($filters['cpf']));
+            $sanit_cpf = preg_replace('/[^A-Z0-9]/', '', $sanit_cpf);
+            if ($sanit_cpf !== '') {
+                $where_clauses[] = 'p.cpf = %s';
+                $values[] = $sanit_cpf;
+            }
+        }
+        if (!empty($filters['phone'])) {
+            $sanit_phone = preg_replace('/[^0-9]/', '', sanitize_text_field($filters['phone']));
+            if ($sanit_phone !== '') {
+                $where_clauses[] = 'p.phone = %s';
+                $values[] = $sanit_phone;
+            }
+        }
 
         $where_sql = implode(' AND ', $where_clauses);
 
@@ -285,6 +305,9 @@ class EntityPerson extends Base\Model {
                 'year'   => $request->get_param('year'),
                 'period' => $request->get_param('period'),
                 'status' => $request->get_param('status'),
+                'name'   => $request->get_param('name'),
+                'cpf'    => $request->get_param('cpf'),
+                'phone'  => $request->get_param('phone'),
             ];
             $persons = $this->get_persons_by_entity((int) $entity_id, $filters);
             return $this->success_response($persons);

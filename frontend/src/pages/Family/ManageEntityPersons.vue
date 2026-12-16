@@ -9,6 +9,8 @@ import familiesObj from '../../js/familyManager';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
+import InputText from 'primevue/inputtext';
+import InputMask from 'primevue/inputmask';
 import Select from 'primevue/select';
 
 const route = useRoute();
@@ -20,7 +22,14 @@ const loading = ref(false);
 
 // Only filled fields are sent; the query string is built dynamically by getEntityPersons
 const { year, period } = familiesObj.getEmptyFamily();
-const filter = ref({ year, period, status: '' });
+const filter = ref({
+  year,
+  period,
+  status: '',
+  name: '',
+  cpf: '',
+  phone: ''
+});
 
 const periods = [
   { label: '1 (Janeiro a Junho)', value: 1 },
@@ -146,7 +155,7 @@ onMounted(resolveEntity);
       <Button
         label="Voltar para Entidades"
         icon="pi pi-arrow-left"
-        @click="router.push('/entity')"
+        @click="router.back()"
         style="margin-bottom: 20px;"
       />
 
@@ -165,6 +174,18 @@ onMounted(resolveEntity);
           <div class="field fullWidth">
             <p>Status</p>
             <Select v-model="filter.status" :options="statusFilterOptions" optionLabel="label" optionValue="value" placeholder="Selecione o status" class="fullWidth" />
+          </div>
+          <div class="field fullWidth">
+            <p>Nome</p>
+            <InputText v-model="filter.name" placeholder="Nome completo" class="fullWidth" @keyup.enter="loadPersons" />
+          </div>
+          <div class="field fullWidth">
+            <p>CPF</p>
+            <InputMask v-model="filter.cpf" mask="999.999.999-99" placeholder="000.000.000-00" class="fullWidth" @keyup.enter="loadPersons" />
+          </div>
+          <div class="field fullWidth">
+            <p>Telefone</p>
+            <InputMask v-model="filter.phone" mask="(99) 99999-9999" placeholder="(00) 00000-0000" class="fullWidth" @keyup.enter="loadPersons" />
           </div>
           <Button label="Buscar" @click="loadPersons" class="submitButton borderRound searchButton" />
         </div>
