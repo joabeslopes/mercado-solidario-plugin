@@ -7,7 +7,7 @@ import entityManager from '../../js/entityManager';
 import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
 import familyFields from '../../js/familyFields';
 import familiesObj from '../../js/familyManager';
-import showPopup from '../../js/myPopup';
+import showPopup, { showResultPopup } from '../../js/myPopup';
 import FamilyInputs from '../../components/FamilyInputs.vue';
 import Button from 'primevue/button';
 
@@ -16,6 +16,8 @@ const router = useRouter();
 
 const entity = ref(null);
 const persons = ref([]);
+const originalPersons = ref([]);
+const editingRows = ref([]);
 const loading = ref(false);
 
 // Only filled fields are sent; the query string is built dynamically by getEntityPersons
@@ -72,8 +74,8 @@ async function resolveEntity() {
   entity.value = routeEntity || null;
 
   if (!entity.value) {
-    const entities = await entityManager.getEntities();
-    entity.value = entities.find(item => Number(item.id) === entityId) || null;
+    const response = await entityManager.getEntities();
+    entity.value = response.data.find(item => Number(item.id) === entityId) || null;
   }
 
   if (!entity.value) {
@@ -86,34 +88,101 @@ async function loadPersons() {
   if (!entity.value) return;
 
   loading.value = true;
-  const personRows = await entityManager.getEntityPersons(entity.value.id, filter.value);
+  const response = await entityManager.getEntityPersons(entity.value.id, filter.value);
 
-  persons.value = personRows.map(person => ({
+  persons.value = response.data.map(person => ({
     ...person,
     _rowKey: `${person.family_id}-${person.person_id}`,
     birth_date: familiesObj.formatDateToUser(person.birth_date)
   }));
+  originalPersons.value = JSON.parse(JSON.stringify(persons.value));
+  editingRows.value = [];
 
   loading.value = false;
+  return response;
 }
 
-async function savePerson(event) {
-  const person = event.newData;
-  const ok = await entityManager.updatePersonEntity(
-    person.person_id,
-    entity.value.id,
-    person
-  );
+function getUpdatedPersons() {
+  return persons.value.filter(person => {
+    const original = originalPersons.value.find(item => item._rowKey === person._rowKey);
+    return original && (original.status !== person.status || original.notes !== person.notes);
+  });
+}
 
-  if (ok) {
-    await loadPersons();
+function hasPendingChanges() {
+  return getUpdatedPersons().length > 0 || editingRows.value.length > 0;
+}
+
+// The search reloads the list, so unsaved edits would be lost
+async function search() {
+  if (hasPendingChanges() && !confirm('Existem alterações não salvas. Deseja descartá-las?')) {
+    return;
+  }
+
+  const response = await loadPersons();
+
+  if (!response.ok) {
+    showPopup('Erro', response.message);
+  } else if (!response.data.length) {
+    showPopup('Aviso', 'Nenhum cadastro encontrado.');
   }
 }
 
+// Row edits only change the local list; they are sent to the API by "Salvar"
+function savePerson(event) {
+  const person = event.newData;
+  const index = persons.value.findIndex(item => item._rowKey === person._rowKey);
+
+  if (index !== -1) {
+    persons.value[index] = person;
+  }
+}
+
+async function saveAll() {
+  if (editingRows.value.length) {
+    showPopup('Erro', 'Confirme ou cancele as linhas em edição antes de salvar.');
+    return;
+  }
+
+  const updated = getUpdatedPersons();
+
+  if (!updated.length) {
+    showPopup('Aviso', 'Nenhuma alteração para salvar.');
+    return;
+  }
+
+  const errors = [];
+
+  for (const person of updated) {
+    const response = await entityManager.updatePersonEntity(
+      person.person_id,
+      entity.value.id,
+      person
+    );
+    if (!response.ok) errors.push(`${person.name}: ${response.message}`);
+  }
+
+  const reload = await loadPersons();
+  if (!reload.ok) errors.push(reload.message);
+
+  showResultPopup(errors, 'Todas as alterações foram salvas.');
+}
+
 async function handleAction({ action, item: person }) {
+  const leavesPage = action.event === 'family' || action.event === 'log';
+  if (leavesPage && hasPendingChanges() && !confirm('Existem alterações não salvas. Deseja descartá-las?')) {
+    return;
+  }
+
   if (action.event === 'family') {
-    const families = await familiesObj.searchFamilies({ id: person.family_id });
-    const family = families?.find(
+    const response = await familiesObj.searchFamilies({ id: person.family_id });
+
+    if (!response.ok) {
+      showPopup('Erro', response.message);
+      return;
+    }
+
+    const family = response.data.find(
       item => Number(item.id) === Number(person.family_id)
     );
 
@@ -145,14 +214,20 @@ async function handleAction({ action, item: person }) {
     return;
   }
 
-  const ok = await entityManager.removePersonEntity(
+  const response = await entityManager.removePersonEntity(
     person.person_id,
     entity.value.id
   );
 
-  if (ok) {
-    await loadPersons();
+  if (!response.ok) {
+    showPopup('Erro', response.message);
+    return;
   }
+
+  persons.value = persons.value.filter(item => item._rowKey !== person._rowKey);
+  originalPersons.value = originalPersons.value.filter(item => item._rowKey !== person._rowKey);
+  editingRows.value = editingRows.value.filter(item => item._rowKey !== person._rowKey);
+  showPopup('Sucesso', 'Associação removida.');
 }
 
 // Persons are only loaded when the user clicks "Buscar"
@@ -177,7 +252,7 @@ onMounted(resolveEntity);
           :fields="filterFields"
           action-name="Buscar"
           submit-on-enter
-          @submit="loadPersons"
+          @submit="search"
         />
       </template>
     </div>
@@ -194,9 +269,16 @@ onMounted(resolveEntity);
           :actions="actions"
           data-key="_rowKey"
           table-style="min-width: 55rem"
+          v-model:editingRows="editingRows"
           editable
           @action="handleAction"
           @save="savePerson"
+        />
+
+        <Button
+          label="Salvar"
+          @click="saveAll"
+          class="submitButton borderRound masterActionButton"
         />
       </div>
     </div>
@@ -206,5 +288,10 @@ onMounted(resolveEntity);
 <style scoped>
 .fullWidth {
   width: 100%;
+}
+
+.masterActionButton {
+  width: 20%;
+  margin-top: 20px;
 }
 </style>

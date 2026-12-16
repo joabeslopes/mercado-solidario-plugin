@@ -11,6 +11,9 @@ import Loading from '../../components/Loading.vue';
 const loading = ref(false);
 
 const stockObj = new stockManager('checkout');
+stockObj.stockLoaded.then(response => {
+  if (!response.ok) showPopup("Erro", "Não foi possível buscar os produtos");
+});
 
 async function sendCart(){
 

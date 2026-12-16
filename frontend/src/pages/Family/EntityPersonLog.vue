@@ -93,13 +93,13 @@ async function resolveEntityAndPerson() {
   person.value = state?.person || null;
 
   if (!entity.value) {
-    const entities = await entityManager.getEntities();
-    entity.value = entities.find(item => Number(item.id) === entityId) || null;
+    const response = await entityManager.getEntities();
+    entity.value = response.data.find(item => Number(item.id) === entityId) || null;
   }
 
   if (entity.value && !person.value) {
-    const persons = await entityManager.getEntityPersons(entity.value.id);
-    person.value = persons.find(item => Number(item.person_id) === personId) || null;
+    const response = await entityManager.getEntityPersons(entity.value.id);
+    person.value = response.data.find(item => Number(item.person_id) === personId) || null;
   }
 
   if (!entity.value || !person.value) {
@@ -114,15 +114,19 @@ async function loadLogs() {
   loading.value = true;
   editingRows.value = [];
 
-  const rows = await entityManager.getEntityPersonLogs(entity.value.id, {
+  const response = await entityManager.getEntityPersonLogs(entity.value.id, {
     person_id: person.value.person_id,
     start_date: dateObjectToApi(filter.value.start_date),
     end_date: dateObjectToApi(filter.value.end_date),
     registry: filter.value.registry
   });
 
-  logs.value = rows.map(buildLogRow);
+  logs.value = response.data.map(buildLogRow);
   loading.value = false;
+
+  if (!response.ok) {
+    showPopup('Erro ao buscar registros', response.message);
+  }
 }
 
 function addLog() {
@@ -155,21 +159,22 @@ async function saveLog(event) {
     registry
   };
 
-  const savedLog = original.isNew
+  const response = original.isNew
     ? await entityManager.addEntityPersonLog(entity.value.id, {
         ...data,
         person_id: person.value.person_id
       })
     : await entityManager.updateEntityPersonLog(entity.value.id, original.id, data);
 
-  if (!savedLog) {
+  if (!response.ok) {
+    showPopup('Erro ao salvar registro', response.message);
     if (original.isNew) editingRows.value = [original];
     return;
   }
 
   const index = logs.value.findIndex(item => item.id === original.id);
   if (index !== -1) {
-    logs.value[index] = buildLogRow(savedLog);
+    logs.value[index] = buildLogRow(response.data);
   }
   showPopup('Sucesso', 'Registro salvo');
 }
@@ -187,9 +192,15 @@ async function handleAction({ action, item: log }) {
     return;
   }
 
-  if (await entityManager.removeEntityPersonLog(entity.value.id, log.id)) {
-    logs.value = logs.value.filter(item => item.id !== log.id);
+  const response = await entityManager.removeEntityPersonLog(entity.value.id, log.id);
+
+  if (!response.ok) {
+    showPopup('Erro ao remover registro', response.message);
+    return;
   }
+
+  logs.value = logs.value.filter(item => item.id !== log.id);
+  showPopup('Sucesso', 'Registro removido.');
 }
 
 onMounted(async () => {

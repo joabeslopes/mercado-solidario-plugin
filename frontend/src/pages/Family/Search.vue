@@ -6,6 +6,7 @@ import familiesObj from '../../js/familyManager';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import FamilyInputs from '../../components/FamilyInputs.vue';
 import familyFields from '../../js/familyFields';
+import showPopup from '../../js/myPopup';
 
 const router = useRouter();
 const loading = ref(false);
@@ -56,13 +57,25 @@ const familyColumns = [
 
 async function search() {
   loading.value = true;
-  await familiesObj.searchFamilies(filter.value);
+  const response = await familiesObj.searchFamilies(filter.value);
   loading.value = false;
+
+  if (!response.ok) {
+    showPopup('Erro', response.message);
+  }
 }
 
 async function deleteFamily(familyToDelete) {
-  if (confirm(`Tem certeza que deseja deletar "${familyToDelete.name}"?`)) {
-    await familiesObj.deleteFamily(familyToDelete.id);
+  if (!confirm(`Tem certeza que deseja deletar "${familyToDelete.name}"?`)) {
+    return;
+  }
+
+  const response = await familiesObj.deleteFamily(familyToDelete.id);
+
+  if (response.ok) {
+    showPopup('Sucesso', 'Família deletada.');
+  } else {
+    showPopup('Erro', response.message);
   }
 }
 

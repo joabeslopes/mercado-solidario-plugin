@@ -27,3 +27,15 @@ export default function showPopup(title, message){
     });
 
 };
+
+// One popup for an action that made several requests: the success message,
+// or every collected error message, one per line
+export function showResultPopup(errors, successMessage) {
+
+    if (errors.length) {
+        showPopup('Erro', errors.join('\n'));
+    } else {
+        showPopup('Sucesso', successMessage);
+    };
+
+};

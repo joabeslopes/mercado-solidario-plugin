@@ -48,6 +48,7 @@ This directory is a WordPress plugin for administering a charity market. It requ
 - Use `frontend/src/js/myApiClient.js` for REST requests. It expects the global `mercadoSolidarioSettings` object injected by `Main_Page::print_settings()`.
 - Add a new admin page in `frontend/src/pages`, add its Vite input in `frontend/vite.config.js`, and add the matching `class/Pages` subpage.
 - Never hand-edit `frontend/dist`; change `frontend/src` and rebuild it.
+- Show popups only in components, the helpers return the response
 
 ## Validation
 

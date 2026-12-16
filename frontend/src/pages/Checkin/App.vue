@@ -11,6 +11,9 @@ import SupplierSearch from '../../components/SupplierSearch.vue';
 import Loading from '../../components/Loading.vue';
 
 const stockObj = new stockManager('checkin');
+stockObj.stockLoaded.then(response => {
+  if (!response.ok) showPopup("Erro", "Não foi possível buscar os produtos");
+});
 const supplierObj = new supplierManager();
 
 const now = new Date();

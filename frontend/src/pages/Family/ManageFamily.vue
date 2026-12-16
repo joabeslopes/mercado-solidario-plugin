@@ -6,7 +6,7 @@ import FamilyInputs from '../../components/FamilyInputs.vue';
 import familyFields, { normalizePeriod } from '../../js/familyFields';
 import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
-import showPopup from '../../js/myPopup';
+import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
 
 const route = useRoute();
@@ -71,10 +71,10 @@ async function loadMembers() {
   if (!selectedFamily.value) return;
 
   loadingMembers.value = true;
-  const membersList = await familiesObj.getMembers(selectedFamily.value.id);
+  const response = await familiesObj.getMembers(selectedFamily.value.id);
 
-  if (membersList) {
-    const mapped = membersList.map(person => ({
+  if (response.ok) {
+    const mapped = response.data.map(person => ({
       ...person,
       _tempId: `existing-${person.person_id}`,
       birth_date: formatDateForDisplay(person.birth_date)
@@ -88,25 +88,19 @@ async function loadMembers() {
   }
 
   loadingMembers.value = false;
+  return response;
 }
 
-async function saveAll() {
-  const currentMembers = personCrudRef.value
+function getCurrentMembers() {
+  return personCrudRef.value
     ? personCrudRef.value.getSyncedMembers()
     : members.value;
+}
 
-  const invalid = currentMembers.some(
-    member => !member.name || member.name.trim() === '' ||
-      !member.relation || member.relation.trim() === ''
-  );
-
-  if (invalid) {
-    showPopup('Erro', 'Todos os membros devem ter Nome e Relação preenchidos.');
-    return;
-  }
-
+// Sends the member changes; returns the error messages of the failed requests
+async function saveMembers(currentMembers) {
   const familyId = selectedFamily.value.id;
-  let hasError = false;
+  const errors = [];
 
   const currentPersonIds = currentMembers
     .filter(member => member.person_id)
@@ -118,20 +112,20 @@ async function saveAll() {
   );
 
   for (const member of removed) {
-    const ok = await familiesObj.removeMember(familyId, member.person_id);
-    if (!ok) hasError = true;
+    const response = await familiesObj.removeMember(familyId, member.person_id);
+    if (!response.ok) errors.push(`${member.name}: ${response.message}`);
   }
 
   for (const member of currentMembers) {
     if (member.isNew || !member.person_id) {
-      const result = await familiesObj.addMember(familyId, {
+      const response = await familiesObj.addMember(familyId, {
         name: member.name,
         relation: member.relation,
         birth_date: formatDateForApi(member.birth_date),
         cpf: member.cpf,
         phone: member.phone
       });
-      if (!result) hasError = true;
+      if (!response.ok) errors.push(`${member.name}: ${response.message}`);
     }
   }
 
@@ -152,7 +146,7 @@ async function saveAll() {
 
     if (!isChanged) continue;
 
-    const result = await familiesObj.updateMember(familyId, {
+    const response = await familiesObj.updateMember(familyId, {
       person_id: member.person_id,
       name: member.name,
       relation: member.relation,
@@ -161,23 +155,29 @@ async function saveAll() {
       phone: member.phone
     });
 
-    if (!result) {
-      hasError = true;
+    if (!response.ok) {
+      errors.push(`${member.name}: ${response.message}`);
     } else if (member.relation === 'Titular') {
       selectedFamily.value.name = member.name;
     }
   }
 
-  if (!hasError) {
-    showPopup('Sucesso', 'Todas as alterações foram salvas.');
-    await loadMembers();
-  }
+  return errors;
 }
 
 async function updateFamilyDetails() {
-  const currentMembers = personCrudRef.value
-    ? personCrudRef.value.getSyncedMembers()
-    : members.value;
+  const currentMembers = getCurrentMembers();
+
+  const invalid = currentMembers.some(
+    member => !member.name || member.name.trim() === '' ||
+      !member.relation || member.relation.trim() === ''
+  );
+
+  if (invalid) {
+    showPopup('Erro', 'Todos os membros devem ter Nome e Relação preenchidos.');
+    return;
+  }
+
   const titular = currentMembers.find(member => member.relation === 'Titular');
   const updatedFamily = { ...familyForm.value };
 
@@ -188,17 +188,31 @@ async function updateFamilyDetails() {
     updatedFamily.birth_date = titular.birth_date;
   }
 
-  const success = await familiesObj.updateFamily(updatedFamily);
+  const response = await familiesObj.updateFamily(updatedFamily);
 
-  if (success) {
-    Object.assign(selectedFamily.value, updatedFamily);
-    await saveAll();
+  if (!response.ok) {
+    showPopup('Erro', response.message);
+    return;
   }
+
+  Object.assign(selectedFamily.value, updatedFamily);
+
+  const errors = await saveMembers(currentMembers);
+
+  if (!errors.length) {
+    const reload = await loadMembers();
+    if (!reload.ok) errors.push(reload.message);
+  }
+
+  showResultPopup(errors, 'Todas as alterações foram salvas.');
 }
 
 onMounted(async () => {
   resolveFamily();
-  await loadMembers();
+  if (!selectedFamily.value) return;
+
+  const response = await loadMembers();
+  if (!response.ok) showPopup('Erro', response.message);
 });
 </script>
 

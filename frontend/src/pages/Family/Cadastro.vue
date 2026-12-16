@@ -51,13 +51,17 @@ async function createFamily() {
   family.value.birth_date = titular.birth_date;
 
   // 5. Save family with titular and additional members in a single payload
-  const newFamily = await familiesObj.sendFamily(family.value, validMembers);
-  
-  if (newFamily && newFamily.id) {
-    // Reset state after successful creation
-    family.value = familiesObj.getEmptyFamily();
-    personCrudRef.value?.resetTitular();
+  const response = await familiesObj.sendFamily(family.value, validMembers);
+
+  if (!response.ok) {
+    showPopup('Erro', response.message);
+    return;
   }
+
+  showPopup('Sucesso', 'Família cadastrada.');
+  // Reset state after successful creation
+  family.value = familiesObj.getEmptyFamily();
+  personCrudRef.value?.resetTitular();
 }
 </script>
 

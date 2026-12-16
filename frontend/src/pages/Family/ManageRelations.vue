@@ -5,7 +5,7 @@ import Loading from '../../components/Loading.vue';
 import familiesObj from '../../js/familyManager';
 import entityManager from '../../js/entityManager';
 import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
-import showPopup from '../../js/myPopup';
+import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
 
@@ -53,7 +53,10 @@ async function loadRelationMembers() {
 
   loadingRelationMembers.value = true;
   const members = [];
-  const allMembers = await familiesObj.getMembers(relationFamily.value.id);
+  const errors = [];
+  const membersResponse = await familiesObj.getMembers(relationFamily.value.id);
+  if (!membersResponse.ok) errors.push(membersResponse.message);
+  const allMembers = membersResponse.ok ? membersResponse.data : [];
 
   if (allMembers && allMembers.length > 0) {
     allMembers.forEach(member => {
@@ -80,7 +83,9 @@ async function loadRelationMembers() {
   familyMembers.value = members;
 
   for (const member of familyMembers.value) {
-    const data = await entityManager.getPersonEntities(member.id);
+    const response = await entityManager.getPersonEntities(member.id);
+    if (!response.ok) errors.push(`${member.name}: ${response.message}`);
+    const data = response.data;
     member.originalEntities = JSON.parse(JSON.stringify(data));
     member.entities = data.map(item => ({
       ...item,
@@ -90,6 +95,7 @@ async function loadRelationMembers() {
   }
 
   loadingRelationMembers.value = false;
+  return errors;
 }
 
 function addNewRelationRow(member) {
@@ -145,7 +151,7 @@ async function saveRelations() {
 
   relationEditingRows.value = [];
   isRelationSaving.value = true;
-  let hasError = false;
+  const errors = [];
 
   for (const member of familyMembers.value) {
     const original = member.originalEntities;
@@ -159,23 +165,23 @@ async function saveRelations() {
     );
 
     for (const relation of removed) {
-      const ok = await entityManager.removePersonEntity(
+      const response = await entityManager.removePersonEntity(
         member.id,
         relation.entity_id
       );
-      if (!ok) hasError = true;
+      if (!response.ok) errors.push(`${member.name}: ${response.message}`);
     }
 
     for (const relation of current) {
       if (relation.isNew) {
         if (relation.entity_id) {
-          const result = await entityManager.addPersonEntity(
+          const response = await entityManager.addPersonEntity(
             member.id,
             relation.entity_id,
             relation.status,
             relation.notes
           );
-          if (!result) hasError = true;
+          if (!response.ok) errors.push(`${member.name}: ${response.message}`);
         }
       } else {
         const originalRelation = original.find(
@@ -189,21 +195,22 @@ async function saveRelations() {
             originalRelation.notes !== relation.notes
           )
         ) {
-          const ok = await entityManager.updatePersonEntity(
+          const response = await entityManager.updatePersonEntity(
             member.id,
             relation.entity_id,
             relation
           );
-          if (!ok) hasError = true;
+          if (!response.ok) errors.push(`${member.name}: ${response.message}`);
         }
       }
     }
   }
 
-  if (!hasError) {
-    showPopup('Sucesso', 'Todas as alterações foram salvas.');
-    await loadRelationMembers();
+  if (!errors.length) {
+    errors.push(...await loadRelationMembers());
   }
+
+  showResultPopup(errors, 'Todas as alterações foram salvas.');
 
   isRelationSaving.value = false;
 }
@@ -269,8 +276,14 @@ function handleAction({ action, item }) {
 
 onMounted(async () => {
   resolveFamily();
-  entities.value = await entityManager.getEntities();
-  await loadRelationMembers();
+  if (!relationFamily.value) return;
+
+  const entitiesResponse = await entityManager.getEntities();
+  entities.value = entitiesResponse.data;
+
+  const errors = await loadRelationMembers();
+  if (!entitiesResponse.ok) errors.unshift(entitiesResponse.message);
+  if (errors.length) showPopup('Erro', errors.join('\n'));
 });
 </script>
 

@@ -3,10 +3,12 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import entityManager from '../../js/entityManager';
-import showPopup from '../../js/myPopup';
+import showPopup, { showResultPopup } from '../../js/myPopup';
+import Button from 'primevue/button';
 
 const router = useRouter();
 const entities = ref([]);
+const originalEntities = ref([]);
 const editingRows = ref([]);
 const loading = ref(false);
 const actions = [
@@ -29,17 +31,12 @@ const addButton = {
 
 async function loadEntities() {
   loading.value = true;
-  entities.value = await entityManager.getEntities();
+  const response = await entityManager.getEntities();
+  entities.value = response.data;
+  originalEntities.value = JSON.parse(JSON.stringify(entities.value));
+  editingRows.value = [];
   loading.value = false;
-}
-
-async function createEntity(name) {
-  if (!name) {
-    showPopup('Erro', 'Informe o nome da entidade.');
-    return null;
-  }
-
-  return entityManager.createEntity(name);
+  return response;
 }
 
 function addEntity() {
@@ -50,10 +47,11 @@ function addEntity() {
   };
 
   entities.value.push(entity);
-  editingRows.value = [entity];
+  editingRows.value = [...editingRows.value, entity];
 }
 
-async function saveEntity(event) {
+// Row edits only change the local list; they are sent to the API by "Salvar"
+function saveEntity(event) {
   const entity = event.newData;
   const name = typeof entity.name === 'string' ? entity.name.trim() : '';
 
@@ -62,47 +60,108 @@ async function saveEntity(event) {
     return;
   }
 
-  if (entity.isNew) {
-    const createdEntity = await createEntity(name);
-    if (!createdEntity) return;
-
-    const index = entities.value.findIndex(item => item.id === entity.id);
-    if (index !== -1) {
-      entities.value[index] = createdEntity;
-    }
-    return;
-  }
-
-  const updatedEntity = await entityManager.updateEntity({
-    id: entity.id,
-    name
-  });
-
-  if (updatedEntity) {
-    const index = entities.value.findIndex(item => item.id === entity.id);
-    if (index === -1) return;
-
-    entities.value[index] = updatedEntity;
+  const index = entities.value.findIndex(item => item.id === entity.id);
+  if (index !== -1) {
+    entities.value[index] = { ...entity, name };
   }
 }
 
 function cancelEntity(event) {
-  if (!event.data.isNew) return;
+  if (!event.data.isNew || event.data.name) return;
 
-  entities.value.splice(event.index, 1);
+  entities.value = entities.value.filter(item => item.id !== event.data.id);
+}
+
+function getChanges() {
+  const created = entities.value.filter(entity => entity.isNew);
+  const updated = entities.value.filter(entity => {
+    if (entity.isNew) return false;
+
+    const original = originalEntities.value.find(item => item.id === entity.id);
+    return original && original.name !== entity.name;
+  });
+
+  return { created, updated };
+}
+
+function hasPendingChanges() {
+  const { created, updated } = getChanges();
+  return created.length > 0 || updated.length > 0 || editingRows.value.length > 0;
+}
+
+async function saveAll() {
+  if (editingRows.value.length) {
+    showPopup('Erro', 'Confirme ou cancele as linhas em edição antes de salvar.');
+    return;
+  }
+
+  const { created, updated } = getChanges();
+
+  if (!created.length && !updated.length) {
+    showPopup('Aviso', 'Nenhuma alteração para salvar.');
+    return;
+  }
+
+  if (created.some(entity => !entity.name || !entity.name.trim())) {
+    showPopup('Erro', 'Informe o nome de todas as entidades.');
+    return;
+  }
+
+  const errors = [];
+
+  for (const entity of created) {
+    const response = await entityManager.createEntity(entity.name.trim());
+    if (!response.ok) errors.push(`${entity.name}: ${response.message}`);
+  }
+
+  for (const entity of updated) {
+    const response = await entityManager.updateEntity({
+      id: entity.id,
+      name: entity.name
+    });
+    if (!response.ok) errors.push(`${entity.name}: ${response.message}`);
+  }
+
+  const reload = await loadEntities();
+  if (!reload.ok) errors.push(reload.message);
+
+  showResultPopup(errors, 'Todas as alterações foram salvas.');
 }
 
 async function deleteEntity(entity) {
+  // A new entity was never sent to the API, so it is only removed from the list
+  if (entity.isNew) {
+    entities.value = entities.value.filter(item => item.id !== entity.id);
+    editingRows.value = editingRows.value.filter(item => item.id !== entity.id);
+    return;
+  }
+
   if (!confirm(`Tem certeza que deseja deletar "${entity.name}"?`)) {
     return;
   }
 
-  if (await entityManager.deleteEntity(entity.id)) {
-    entities.value = entities.value.filter(item => item.id !== entity.id);
+  const response = await entityManager.deleteEntity(entity.id);
+
+  if (!response.ok) {
+    showPopup('Erro', response.message);
+    return;
   }
+
+  entities.value = entities.value.filter(item => item.id !== entity.id);
+  originalEntities.value = originalEntities.value.filter(item => item.id !== entity.id);
+  showPopup('Sucesso', 'Entidade deletada.');
 }
 
 function manageEntityPersons(entity) {
+  if (entity.isNew) {
+    showPopup('Erro', 'Salve a entidade antes de gerenciar os cadastros.');
+    return;
+  }
+
+  if (hasPendingChanges() && !confirm('Existem alterações não salvas. Deseja descartá-las?')) {
+    return;
+  }
+
   router.push({
     name: 'manage-entity-persons',
     params: { id: entity.id },
@@ -119,7 +178,10 @@ function handleAction({ action, item }) {
   handlers[action.event]?.(item);
 }
 
-onMounted(loadEntities);
+onMounted(async () => {
+  const response = await loadEntities();
+  if (!response.ok) showPopup('Erro', response.message);
+});
 </script>
 
 <template>
@@ -141,6 +203,19 @@ onMounted(loadEntities);
         @save="saveEntity"
         @cancel="cancelEntity"
       />
+
+      <Button
+        label="Salvar"
+        @click="saveAll"
+        class="submitButton borderRound masterActionButton"
+      />
     </div>
   </div>
 </template>
+
+<style scoped>
+.masterActionButton {
+  width: 20%;
+  margin-top: 20px;
+}
+</style>

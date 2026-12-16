@@ -1,8 +1,9 @@
 import { ref } from 'vue';
 import { get, post, put, del } from './myApiClient';
-import showPopup from './myPopup';
 import buildQueryString from './buildQueryString';
 
+// API helper: never shows popups. Every request method returns the myApiClient
+// response { ok, status, message, data }; the component decides what to show.
 class familyManager {
 
   families = ref([]);
@@ -90,15 +91,12 @@ class familyManager {
     if (response.ok){
       const addedFamily = {...response.data};
       addedFamily.birth_date = this.formatDateToUser(addedFamily.birth_date);
-      
+
       this.families.value.push(addedFamily);
-  
-      showPopup('Sucesso', 'Enviou nova família');
-      return addedFamily;
-    } else {
-      showPopup('Erro', response.message);
-      return null;
+      response.data = addedFamily;
     };
+
+    return response;
   };
 
   async deleteFamily(id){
@@ -115,10 +113,9 @@ class familyManager {
           this.families.value.splice(index, 1);
         };
       };
-      showPopup('Sucesso', 'Família deletada');
-    } else {
-      showPopup('Erro', response.message);
     };
+
+    return response;
   };
 
   async searchFamilies(filter){
@@ -131,11 +128,9 @@ class familyManager {
         family.birth_date = this.formatDateToUser(family.birth_date);
       });
       this.families.value = response.data;
-      return response.data;
-    } else {
-      showPopup('Erro', response.message);
-      return null;
     };
+
+    return response;
   };
 
   async updateFamily(family){
@@ -147,58 +142,25 @@ class familyManager {
       'updatedFamily': familyToUpdate
     };
 
-    const response = await put('/family', request);
-
-    if (response.ok){
-      showPopup('Sucesso', 'Cadastro atualizado');
-    } else {
-      showPopup('Erro', response.message);
-    };
-
-    return response.ok;
+    return put('/family', request);
   };
 
   // Family members (/family/:familyId/person)
-  async getMembers(familyId) {
-    const response = await get(`/family/${familyId}/person`);
-    if (response.ok) {
-      return response.data;
-    } else {
-      showPopup('Erro', response.message);
-      return [];
-    }
+  getMembers(familyId) {
+    return get(`/family/${familyId}/person`);
   }
 
-  async addMember(familyId, member) {
-    const response = await post(`/family/${familyId}/person`, member);
-    if (response.ok) {
-      return response.data;
-    } else {
-      showPopup('Erro', response.message);
-      return null;
-    }
+  addMember(familyId, member) {
+    return post(`/family/${familyId}/person`, member);
   }
 
-  async updateMember(familyId, member) {
+  updateMember(familyId, member) {
     const personId = member.person_id || member.id;
-    const response = await put(`/family/${familyId}/person/${personId}`, member);
-    if (response.ok) {
-      return response.data;
-    } else {
-      showPopup('Erro', response.message);
-      return null;
-    }
+    return put(`/family/${familyId}/person/${personId}`, member);
   }
 
-  async removeMember(familyId, personId) {
-    const response = await del(`/family/${familyId}/person/${personId}`);
-    if (response.ok) {
-      showPopup('Sucesso', 'Membro removido');
-      return true;
-    } else {
-      showPopup('Erro', response.message);
-      return false;
-    }
+  removeMember(familyId, personId) {
+    return del(`/family/${familyId}/person/${personId}`);
   }
 };
 

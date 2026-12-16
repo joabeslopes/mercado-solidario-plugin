@@ -1,6 +1,5 @@
 import { ref } from 'vue';
 import { get } from './myApiClient';
-import showPopup from './myPopup';
 
 export default class stockManager {
 
@@ -17,7 +16,8 @@ export default class stockManager {
   constructor(page){
     this.cartSessionStorage = 'mercado-solidario-cart-'+page;
     this.stockSessionStorage = 'mercado-solidario-stock';
-    this.loadStockRef();
+    // Pages await this promise and show a popup if the stock could not be loaded
+    this.stockLoaded = this.loadStockRef();
     this.loadCartRef();
   };
 
@@ -27,18 +27,17 @@ export default class stockManager {
 
     if (savedStock != null) {
       this.stock.value = JSON.parse(savedStock);
-    } else {
-
-      const response = await get('/stock');
-
-      if (response.ok){
-        this.stock.value = response.data;
-        sessionStorage.setItem(this.stockSessionStorage, JSON.stringify(response.data));
-      } else {
-        showPopup("Erro", "Não foi possível buscar os produtos");
-      };
-
+      return { ok: true, status: 200, message: '', data: this.stock.value };
     };
+
+    const response = await get('/stock');
+
+    if (response.ok){
+      this.stock.value = response.data;
+      sessionStorage.setItem(this.stockSessionStorage, JSON.stringify(response.data));
+    };
+
+    return response;
   };
 
   loadCartRef(){

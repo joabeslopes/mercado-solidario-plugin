@@ -13,6 +13,9 @@ const props = defineProps({
 });
 
 const stockObj = new stockManager('reports');
+stockObj.stockLoaded.then(response => {
+  if (!response.ok) showPopup("Erro", "Não foi possível buscar os produtos");
+});
 
 const filterStartDate = ref('');
 const filterEndDate = ref('');
