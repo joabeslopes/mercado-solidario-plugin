@@ -201,19 +201,20 @@ class Family extends Base\Model {
                     $where_clauses[] = 'f.notes LIKE %s';
                     $values[] = '%' . DatabaseManager::esc_like(sanitize_text_field($value)) . '%';
                     break;
+                // Person fields match any family member, not only the Titular
                 case 'name':
-                    $where_clauses[] = 'p.name LIKE %s';
+                    $where_clauses[] = "EXISTS (SELECT 1 FROM {$fp_table} fpm JOIN {$person_table} pm ON fpm.person_id = pm.id WHERE fpm.family_id = f.id AND pm.name LIKE %s)";
                     $values[] = '%' . DatabaseManager::esc_like(sanitize_text_field($value)) . '%';
                     break;
                 case 'cpf':
                     $sanit_cpf = strtoupper(sanitize_text_field($value));
                     $sanit_cpf = preg_replace('/[^A-Z0-9]/', '', $sanit_cpf);
-                    $where_clauses[] = 'p.cpf = %s';
+                    $where_clauses[] = "EXISTS (SELECT 1 FROM {$fp_table} fpm JOIN {$person_table} pm ON fpm.person_id = pm.id WHERE fpm.family_id = f.id AND pm.cpf = %s)";
                     $values[] = $sanit_cpf;
                     break;
                 case 'phone':
                     $sanit_phone = preg_replace('/[^0-9]/', '', sanitize_text_field($value));
-                    $where_clauses[] = 'p.phone = %s';
+                    $where_clauses[] = "EXISTS (SELECT 1 FROM {$fp_table} fpm JOIN {$person_table} pm ON fpm.person_id = pm.id WHERE fpm.family_id = f.id AND pm.phone = %s)";
                     $values[] = $sanit_phone;
                     break;
             }
@@ -225,7 +226,7 @@ class Family extends Base\Model {
 
         $where_sql = implode(" {$relation} ", $where_clauses);
         
-        // Join with Titular Person so search works and returns titular data
+        // Join with Titular Person so each row returns the titular data
         $query = "
             SELECT f.*, p.name, p.cpf, p.phone, p.birth_date, p.id as person_id
             FROM {$table_name} f

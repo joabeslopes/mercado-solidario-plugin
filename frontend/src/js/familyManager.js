@@ -132,7 +132,7 @@ class familyManager {
 
         if (!isEmpty && !isNull){
           if (typeof value === 'string'){
-            value = value.replace(/[.,-\/]/g, '');
+            value = value.trim();
           };
           params.append(key, value);
         };
