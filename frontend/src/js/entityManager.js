@@ -109,6 +109,50 @@ class entityManager {
       return false;
     }
   }
+
+  // Entity person presence logs (/entity/:entityId/log)
+  async getEntityPersonLogs(entityId, filter = {}) {
+    const queryString = buildQueryString(filter);
+    const url = `/entity/${entityId}/log` + (queryString ? `?${queryString}` : '');
+    const response = await get(url);
+    if (response.ok) {
+      return response.data;
+    } else {
+      showPopup('Erro ao buscar registros', response.message);
+      return [];
+    }
+  }
+
+  async addEntityPersonLog(entityId, log) {
+    const response = await post(`/entity/${entityId}/log`, { ...log, entity_id: entityId });
+    if (response.ok) {
+      return response.data;
+    } else {
+      showPopup('Erro ao salvar registro', response.message);
+      return null;
+    }
+  }
+
+  async updateEntityPersonLog(entityId, logId, data) {
+    const response = await put(`/entity/${entityId}/log/${logId}`, data);
+    if (response.ok) {
+      return response.data;
+    } else {
+      showPopup('Erro ao atualizar registro', response.message);
+      return null;
+    }
+  }
+
+  async removeEntityPersonLog(entityId, logId) {
+    const response = await del(`/entity/${entityId}/log/${logId}`, { id: logId, entity_id: entityId });
+    if (response.ok) {
+      showPopup('Sucesso', 'Registro removido com sucesso');
+      return true;
+    } else {
+      showPopup('Erro ao remover registro', response.message);
+      return false;
+    }
+  }
 }
 
 export default new entityManager();

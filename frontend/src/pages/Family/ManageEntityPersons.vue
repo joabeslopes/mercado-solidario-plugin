@@ -42,6 +42,7 @@ const statusFilterOptions = [
 ];
 const actions = [
   { icon: 'users', event: 'family', title: 'Gerenciar Família', severity: 'success' },
+  { icon: 'calendar', event: 'log', title: 'Registro', severity: 'info' },
   { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
 ];
 const columns = [
@@ -126,6 +127,18 @@ async function handleAction({ action, item: person }) {
         state: { family }
       });
     }
+    return;
+  }
+
+  if (action.event === 'log') {
+    router.push({
+      name: 'entity-person-log',
+      params: { id: entity.value.id, personId: person.person_id },
+      state: {
+        entity: { ...entity.value },
+        person: { person_id: person.person_id, name: person.name }
+      }
+    });
     return;
   }
 
