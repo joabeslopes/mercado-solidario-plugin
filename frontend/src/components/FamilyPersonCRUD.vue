@@ -11,13 +11,13 @@ const editingRows = ref([]);
 let nextId = 0;
 
 const relationOptions = [
-  'Pai',
-  'Mãe',
-  'Irmã(o)',
-  'Filha(o)',
-  'Neta(o)',
-  'Prima(o)',
-  'Outros'
+  { value: 'Pai', label: 'Pai' },
+  { value: 'Mãe', label: 'Mãe' },
+  { value: 'Irmã(o)', label: 'Irmã(o)' },
+  { value: 'Filha(o)', label: 'Filha(o)' },
+  { value: 'Neta(o)', label: 'Neta(o)' },
+  { value: 'Prima(o)', label: 'Prima(o)' },
+  { value: 'Outros', label: 'Outros' }
 ];
 const columns = [
   {
@@ -31,8 +31,10 @@ const columns = [
     field: 'relation',
     header: 'Relação',
     format: value => value || '---',
-    editor: 'dropdown',
+    editor: 'select',
     options: relationOptions,
+    optionLabel: 'label',
+    optionValue: 'value',
     placeholder: 'Selecione a relação',
     editorCondition: data => data.relation !== 'Titular',
     editorFallback: 'text'

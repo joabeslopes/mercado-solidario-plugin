@@ -1,10 +1,10 @@
 <script setup>
+import { ref } from 'vue';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import InputMask from 'primevue/inputmask';
-import Dropdown from 'primevue/dropdown';
 import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
 
@@ -93,6 +93,36 @@ function getCellValue(column, item) {
   return value;
 }
 
+// Editors get a type-based min width on mobile so typed values are not trimmed;
+// a column can override it with `editorMinWidth` (e.g. '12rem')
+function editorClass(column) {
+  return ['fullWidth', 'cellEditor', `cellEditor-${column.editor}`];
+}
+
+function editorMinWidthStyle(column) {
+  return column.editorMinWidth ? { '--editor-min-width': column.editorMinWidth } : null;
+}
+
+// Textareas expanded on mobile, keyed by row + field
+const expandedEditors = ref(new Set());
+
+function editorKey(data, field) {
+  return `${data[props.dataKey]}-${field}`;
+}
+
+function isEditorExpanded(data, field) {
+  return expandedEditors.value.has(editorKey(data, field));
+}
+
+function toggleEditorExpanded(data, field) {
+  const key = editorKey(data, field);
+  if (expandedEditors.value.has(key)) {
+    expandedEditors.value.delete(key);
+  } else {
+    expandedEditors.value.add(key);
+  }
+}
+
 function onRowEditSave(event) {
   emit('save', event);
 }
@@ -119,6 +149,7 @@ function onRowEditCancel(event) {
         v-if="editable"
         :rowEditor="true"
         :style="editorStyle"
+        bodyClass="rowEditorCell"
         bodyStyle="text-align:center"
         headerStyle="text-align:center"
       >
@@ -189,35 +220,44 @@ function onRowEditCancel(event) {
               :optionValue="column.optionValue || 'value'"
               :placeholder="column.placeholder"
               :filter="column.filter"
-              class="fullWidth"
+              :class="editorClass(column)"
+              :style="editorMinWidthStyle(column)"
             />
-            <Dropdown
-              v-else-if="column.editor === 'dropdown'"
-              v-model="data[field]"
-              :options="column.options"
-              :optionLabel="column.optionLabel"
-              :optionValue="column.optionValue"
-              :placeholder="column.placeholder"
-              class="fullWidth"
-            />
-            <Textarea
+            <div
               v-else-if="column.editor === 'textarea'"
-              v-model="data[field]"
-              :rows="column.rows || 1"
-              class="fullWidth"
-            />
+              class="textareaEditor"
+            >
+              <Textarea
+                v-model="data[field]"
+                :rows="column.rows || 3"
+                :class="[...editorClass(column), { textareaExpanded: isEditorExpanded(data, field) }]"
+                :style="editorMinWidthStyle(column)"
+              />
+              <!-- Only shown on mobile, where the native resize handle is too small to drag -->
+              <Button
+                :icon="isEditorExpanded(data, field) ? 'pi pi-window-minimize' : 'pi pi-window-maximize'"
+                :title="isEditorExpanded(data, field) ? 'Reduzir' : 'Expandir'"
+                class="textareaToggle"
+                severity="secondary"
+                text
+                rounded
+                @click="toggleEditorExpanded(data, field)"
+              />
+            </div>
             <InputMask
               v-else-if="column.editor === 'input-mask'"
               v-model="data[field]"
               :mask="column.mask"
               :placeholder="column.placeholder"
-              class="fullWidth"
+              :class="editorClass(column)"
+              :style="editorMinWidthStyle(column)"
             />
             <InputText
               v-else-if="column.editor === 'input'"
               v-model="data[field]"
               :placeholder="column.placeholder"
-              class="fullWidth"
+              :class="editorClass(column)"
+              :style="editorMinWidthStyle(column)"
             />
           </template>
         </template>
@@ -246,6 +286,51 @@ function onRowEditCancel(event) {
 
 .gapActions {
   gap: 0.5rem;
+}
+
+.textareaEditor {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.textareaToggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .cellEditor {
+    min-width: var(--editor-min-width, 8rem);
+  }
+
+  .cellEditor-input,
+  .cellEditor-textarea {
+    min-width: var(--editor-min-width, 12rem);
+  }
+
+  .textareaToggle {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .textareaExpanded {
+    height: 14rem;
+  }
+
+  .cellEditor-select {
+    min-width: var(--editor-min-width, 10rem);
+  }
+
+  /* Masked values like dates (DD/MM/AAAA) and times (HH:MM) */
+  .cellEditor-input-mask {
+    min-width: var(--editor-min-width, 8.5rem);
+  }
+
+  /* Keep the save/cancel buttons side by side while editing */
+  .familyDataTable :deep(.rowEditorCell) {
+    white-space: nowrap;
+    min-width: 6rem;
+  }
 }
 
 .addButton {
