@@ -10,7 +10,7 @@ const entities = ref([]);
 const editingRows = ref([]);
 const loading = ref(false);
 const actions = [
-  { icon: 'users', event: 'manage', title: 'Cadastros', severity: 'success' },
+  { icon: 'building', event: 'manage', title: 'Cadastros', severity: 'success' },
   { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
 ];
 const columns = [

@@ -33,7 +33,7 @@ const periods = [
 ];
 
 const familyActions = [
-  { icon: 'pencil', event: 'edited', title: 'Gerenciar Família', severity: 'secondary' },
+  { icon: 'users', event: 'edited', title: 'Gerenciar Família', severity: 'success' },
   { icon: 'building', event: 'select', title: 'Gerenciar Associações', severity: 'success' },
   { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
 ];
