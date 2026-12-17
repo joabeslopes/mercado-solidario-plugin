@@ -126,6 +126,7 @@ function handleFamilyAction({ action, item: familyToManage }) {
       <div v-else class="miniSubPage fullWidth">
         <h2>Resultados</h2>
         <FamilyDataTable
+          exportable
           :rows="familiesObj.families.value"
           :columns="familyColumns"
           :actions="familyActions"

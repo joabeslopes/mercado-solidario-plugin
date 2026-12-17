@@ -7,6 +7,7 @@ import InputText from 'primevue/inputtext';
 import InputMask from 'primevue/inputmask';
 import Select from 'primevue/select';
 import Textarea from 'primevue/textarea';
+import csvHandler from '../js/csvHandler';
 
 const props = defineProps({
   rows: {
@@ -52,6 +53,10 @@ const props = defineProps({
   actionsBodyStyle: {
     type: String,
     default: ''
+  },
+  exportable: {
+    type: Boolean,
+    default: false
   }
 });
 
@@ -123,6 +128,17 @@ function toggleEditorExpanded(data, field) {
   }
 }
 
+const csv = new csvHandler();
+
+function exportCsv() {
+  const headers = props.columns.map(column => column.header ?? column.field);
+  const values = props.rows.map(item =>
+    props.columns.map(column => getCellValue(column, item))
+  );
+
+  csv.export(headers, values);
+}
+
 function onRowEditSave(event) {
   emit('save', event);
 }
@@ -134,6 +150,16 @@ function onRowEditCancel(event) {
 
 <template>
   <div class="fullWidth familyDataTable">
+    <div v-if="exportable && rows.length" class="tableToolbar">
+      <Button
+        icon="pi pi-file-export"
+        label="Exportar CSV"
+        severity="secondary"
+        size="small"
+        :disabled="loading"
+        @click="exportCsv"
+      />
+    </div>
     <DataTable
       :value="rows"
       :loading="loading"
@@ -331,6 +357,12 @@ function onRowEditCancel(event) {
     white-space: nowrap;
     min-width: 6rem;
   }
+}
+
+.tableToolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
 }
 
 .addButton {

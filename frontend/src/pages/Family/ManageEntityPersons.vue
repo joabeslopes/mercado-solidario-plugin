@@ -243,6 +243,7 @@ onMounted(resolveEntity);
       <div v-else class="miniSubPage fullWidth">
         <h2>Resultados</h2>
         <FamilyDataTable
+          exportable
           :rows="persons"
           :columns="columns"
           :actions="actions"
