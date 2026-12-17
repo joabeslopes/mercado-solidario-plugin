@@ -57,9 +57,15 @@ function resolveFamily() {
   ) || null;
 
   if (selectedFamily.value) {
+    const { id, year, period, addr_cep, addr_number, addr_compl, notes } = selectedFamily.value;
     familyForm.value = {
-      ...selectedFamily.value,
-      period: normalizePeriod(selectedFamily.value.period)
+      id,
+      year,
+      period: normalizePeriod(period),
+      addr_cep,
+      addr_number,
+      addr_compl,
+      notes
     };
   } else {
     showPopup('Erro', 'Família não encontrada.');
@@ -158,7 +164,12 @@ async function saveMembers(currentMembers) {
     if (!response.ok) {
       errors.push(`${member.name}: ${response.message}`);
     } else if (member.relation === RELATION_TITULAR) {
-      selectedFamily.value.name = member.name;
+      Object.assign(selectedFamily.value, {
+        name: member.name,
+        cpf: member.cpf,
+        phone: member.phone,
+        birth_date: member.birth_date
+      });
     }
   }
 
@@ -178,24 +189,14 @@ async function updateFamilyDetails() {
     return;
   }
 
-  const titular = currentMembers.find(member => member.relation === RELATION_TITULAR);
-  const updatedFamily = { ...familyForm.value };
-
-  if (titular) {
-    updatedFamily.name = titular.name;
-    updatedFamily.cpf = titular.cpf;
-    updatedFamily.phone = titular.phone;
-    updatedFamily.birth_date = titular.birth_date;
-  }
-
-  const response = await familiesObj.updateFamily(updatedFamily);
+  const response = await familiesObj.updateFamily(familyForm.value);
 
   if (!response.ok) {
     showPopup('Erro', response.message);
     return;
   }
 
-  Object.assign(selectedFamily.value, updatedFamily);
+  Object.assign(selectedFamily.value, familyForm.value);
 
   const errors = await saveMembers(currentMembers);
 

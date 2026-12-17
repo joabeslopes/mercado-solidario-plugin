@@ -35,7 +35,7 @@ async function createFamily() {
 
   // 3. Filter out additional rows that were added but left blank
   const validMembers = currentMembers.filter(m =>
-    m.relation !== RELATION_TITULAR && m.name && m.name.trim() !== ''
+    m.name && m.name.trim() !== ''
   );
 
   // 4. Validate relations on valid members
@@ -44,11 +44,6 @@ async function createFamily() {
     showPopup('Erro', 'Todos os membros devem ter o campo "Relação" preenchido.');
     return;
   }
-
-  family.value.name = titular.name;
-  family.value.cpf = titular.cpf;
-  family.value.phone = titular.phone;
-  family.value.birth_date = titular.birth_date;
 
   // 5. Save family with titular and additional members in a single payload
   const response = await familiesObj.sendFamily(family.value, validMembers);

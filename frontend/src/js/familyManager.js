@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { get, post, put, del, buildQueryString } from './myApiClient';
-import { RELATION_TITULAR, RELATION_DEFAULT } from './familyFields';
+import { RELATION_DEFAULT } from './familyFields';
 
 // API helper: never shows popups. Every request method returns the myApiClient
 // response { ok, status, message, data }; the component decides what to show.
@@ -51,39 +51,28 @@ class familyManager {
     return dateStr;
   }
 
-  async sendFamily(family, additionalMembers = []){
-    const newFamily = structuredClone(family);
-    delete newFamily.id;
+  // members must include the titular; person data is sent only inside persons
+  async sendFamily(family, members = []){
+    const { year, period, addr_cep, addr_number, addr_compl, notes } = family;
 
-    const formattedBirthDate = this.formatDateToApi(newFamily.birth_date);
-
-    // Build persons array with Titular as the first item
-    const persons = [
-      {
-        name: newFamily.name,
-        cpf: newFamily.cpf,
-        phone: newFamily.phone,
-        birth_date: formattedBirthDate,
-        relation: RELATION_TITULAR
-      }
-    ];
-
-    if (Array.isArray(additionalMembers)) {
-      for (const m of additionalMembers) {
-        persons.push({
-          name: m.name,
-          cpf: m.cpf || null,
-          phone: m.phone || null,
-          birth_date: this.formatDateToApi(m.birth_date),
-          relation: m.relation || RELATION_DEFAULT
-        });
-      }
-    }
-
-    newFamily.persons = persons;
+    const persons = (Array.isArray(members) ? members : []).map(m => ({
+      name: m.name,
+      cpf: m.cpf || null,
+      phone: m.phone || null,
+      birth_date: this.formatDateToApi(m.birth_date),
+      relation: m.relation || RELATION_DEFAULT
+    }));
 
     const request = {
-      'newFamily': newFamily
+      'newFamily': {
+        year,
+        period,
+        addr_cep,
+        addr_number,
+        addr_compl,
+        notes,
+        persons
+      }
     };
 
     const response = await post('/family', request);
@@ -133,13 +122,21 @@ class familyManager {
     return response;
   };
 
+  // sends only the family fields; person data is updated through the member endpoints
   async updateFamily(family){
-    const familyToUpdate = structuredClone(family);
-    familyToUpdate.birth_date = this.formatDateToApi(familyToUpdate.birth_date);
+    const { id, year, period, addr_cep, addr_number, addr_compl, notes } = family;
 
     const request = {
-      'id': familyToUpdate.id,
-      'updatedFamily': familyToUpdate
+      'id': id,
+      'updatedFamily': {
+        id,
+        year,
+        period,
+        addr_cep,
+        addr_number,
+        addr_compl,
+        notes
+      }
     };
 
     return put('/family', request);
