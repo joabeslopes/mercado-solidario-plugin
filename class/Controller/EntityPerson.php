@@ -16,11 +16,9 @@ class EntityPerson extends Base\Controller {
         $collection_route   = '/entity/(?P<entity_id>\d+)/person';
         $item_route         = '/entity/(?P<entity_id>\d+)/person/(?P<person_id>\d+)';
         $person_route       = '/entity/person/(?P<person_id>\d+)';
-        $person_item_route  = '/entity/person/(?P<person_id>\d+)/(?P<entity_id>\d+)';
 
         $this->register(['get', 'post'], $collection_route);
         $this->register(['get', 'put', 'delete'], $item_route);
         $this->register(['get'], $person_route);
-        $this->register(['get', 'put', 'delete'], $person_item_route);
     }
 }

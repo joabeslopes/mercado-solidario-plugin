@@ -201,7 +201,7 @@ class FamilyPerson extends Base\Model {
 
     // REST handlers
     public function get(WP_REST_Request $request): WP_REST_Response {
-        $family_id = $request->get_param('family_id');
+        $family_id = self::get_route_param($request, 'family_id');
         if (!$family_id) {
             return $this->error_response('ID da família obrigatório', 400);
         }
@@ -212,7 +212,7 @@ class FamilyPerson extends Base\Model {
 
     public function post(WP_REST_Request $request): WP_REST_Response {
         $data = $request->get_json_params();
-        $family_id = $request->get_param('family_id') ?? ($data['family_id'] ?? null);
+        $family_id = self::get_route_param($request, 'family_id');
 
         if (!$family_id || empty($data['name'])) {
             return $this->error_response('Dados inválidos para adição de membro', 400);
@@ -276,14 +276,7 @@ class FamilyPerson extends Base\Model {
             $person->set_phone($data['phone']);
         }
         if (isset($data['birth_date'])) {
-            $bdate = $data['birth_date'];
-            if (strpos($bdate, '/') !== false) {
-                $parts = explode('/', $bdate);
-                if (count($parts) === 3) {
-                    $bdate = "{$parts[2]}-{$parts[1]}-{$parts[0]}";
-                }
-            }
-            $person->set_birth_date($bdate);
+            $person->set_birth_date($data['birth_date']);
         }
 
         if (!$person->save()) {
@@ -328,32 +321,14 @@ class FamilyPerson extends Base\Model {
 
     public function put(WP_REST_Request $request): WP_REST_Response {
         $data = $request->get_json_params() ?? [];
-        $family_id = $request->get_param('family_id') ?? ($data['family_id'] ?? null);
+        $family_id = self::get_route_param($request, 'family_id');
 
         if (!$family_id) {
             return $this->error_response('family_id é obrigatório', 400);
         }
         $family_id = (int)$family_id;
 
-        // Batch update with 'members'
-        if (isset($data['members']) && is_array($data['members'])) {
-            $updated = [];
-            foreach ($data['members'] as $m) {
-                $p_id = $m['person_id'] ?? ($m['id'] ?? null);
-                if ($p_id) {
-                    $res = $this->update_single_member($family_id, (int)$p_id, $m);
-                    if (is_array($res)) {
-                        $updated[] = $res;
-                    } else {
-                        return $this->error_response($res, 400);
-                    }
-                }
-            }
-            return $this->success_response($updated);
-        }
-
-        // Single member update
-        $person_id = $request->get_param('person_id') ?? ($data['person_id'] ?? ($data['id'] ?? null));
+        $person_id = self::get_route_param($request, 'person_id');
         if (!$person_id) {
             return $this->error_response('Parâmetros inválidos: person_id é obrigatório', 400);
         }
@@ -367,8 +342,8 @@ class FamilyPerson extends Base\Model {
     }
 
     public function delete(WP_REST_Request $request): WP_REST_Response {
-        $family_id = $request->get_param('family_id');
-        $person_id = $request->get_param('person_id');
+        $family_id = self::get_route_param($request, 'family_id');
+        $person_id = self::get_route_param($request, 'person_id');
 
         if (!$family_id || !$person_id) {
             return $this->error_response('Parâmetros inválidos', 400);

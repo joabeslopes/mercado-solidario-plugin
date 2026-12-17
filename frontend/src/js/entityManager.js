@@ -18,14 +18,13 @@ class entityManager {
   }
 
   updateEntity(entity) {
-    return put('/entity', {
-      id: entity.id,
+    return put(`/entity/${entity.id}`, {
       entity: { name: entity.name }
     });
   }
 
   deleteEntity(id) {
-    return del('/entity', { id });
+    return del(`/entity/${id}`);
   }
 
   // Entity <-> person relations (/entity/:entityId/person)
@@ -44,15 +43,16 @@ class entityManager {
   }
 
   addPersonEntity(personId, entityId, status = 'planejado', notes = '') {
-    return post(`/entity/${entityId}/person`, { person_id: personId, entity_id: entityId, status, notes });
+    return post(`/entity/${entityId}/person`, { person_id: personId, status, notes });
   }
 
-  updatePersonEntity(personId, entityId, data) {
-    return put(`/entity/${entityId}/person/${personId}`, data);
+  // only status and notes are editable; the ids go in the URL
+  updatePersonEntity(personId, entityId, { status, notes }) {
+    return put(`/entity/${entityId}/person/${personId}`, { status, notes });
   }
 
   removePersonEntity(personId, entityId) {
-    return del(`/entity/${entityId}/person/${personId}`, { person_id: personId, entity_id: entityId });
+    return del(`/entity/${entityId}/person/${personId}`);
   }
 
   // Entity person presence logs (/entity/:entityId/log)
@@ -65,7 +65,7 @@ class entityManager {
   }
 
   addEntityPersonLog(entityId, log) {
-    return post(`/entity/${entityId}/log`, { ...log, entity_id: entityId });
+    return post(`/entity/${entityId}/log`, log);
   }
 
   updateEntityPersonLog(entityId, logId, data) {
@@ -73,7 +73,7 @@ class entityManager {
   }
 
   removeEntityPersonLog(entityId, logId) {
-    return del(`/entity/${entityId}/log/${logId}`, { id: logId, entity_id: entityId });
+    return del(`/entity/${entityId}/log/${logId}`);
   }
 }
 

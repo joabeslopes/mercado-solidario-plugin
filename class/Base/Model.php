@@ -26,6 +26,14 @@ class Model {
         );
     }
     /**
+     * Read an id from the route URL only. WP_REST_Request::get_param() gives the
+     * JSON body priority over the URL, so a body value could override the route.
+     */
+    public static function get_route_param(WP_REST_Request $request, string $key) {
+        return $request->get_url_params()[$key] ?? null;
+    }
+
+    /**
      * Normalize a stored key value: sanitized, lowercase and without accents.
      * Readable labels are a frontend responsibility.
      */

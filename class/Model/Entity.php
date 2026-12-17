@@ -139,8 +139,8 @@ class Entity extends Base\Model {
     public function put( WP_REST_Request $request ): WP_REST_Response {
         $data = $request->get_json_params() ?? [];
         $entity_data = $data['entity'] ?? $data;
-        $entity_id = $request->get_param('id') ?? ($entity_data['id'] ?? ($data['id'] ?? null));
-        $name = $entity_data['name'] ?? ($data['name'] ?? null);
+        $entity_id = self::get_route_param($request, 'id');
+        $name = $entity_data['name'] ?? null;
 
         if (!$entity_id) {
             return $this->error_response('ID da entidade obrigatório', 400);
@@ -173,8 +173,7 @@ class Entity extends Base\Model {
     }
 
     public function delete( WP_REST_Request $request ): WP_REST_Response {
-        $data = $request->get_json_params() ?? [];
-        $entity_id = $request->get_param('id') ?? ($data['id'] ?? null);
+        $entity_id = self::get_route_param($request, 'id');
 
         if(!$entity_id){
             return $this->error_response('Nenhuma entidade informada', 400);

@@ -15,10 +15,11 @@ class Entity extends Base\Controller{
 
         $this->model = new Model\Entity();
         add_action('init', [$this, 'load_post_type']);
+        $item_route = '/entity/(?P<id>\d+)';
+
         $this->register('get');
         $this->register('post');
-        $this->register('put');
-        $this->register('delete');
+        $this->register(['put', 'delete'], $item_route);
     }
 
     public function load_post_type(){

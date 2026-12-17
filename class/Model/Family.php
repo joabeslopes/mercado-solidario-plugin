@@ -391,7 +391,7 @@ class Family extends Base\Model {
     public function put(WP_REST_Request $request): WP_REST_Response {
         $raw_data = $request->get_json_params() ?? [];
         $data = $raw_data['updatedFamily'] ?? ($raw_data['family'] ?? $raw_data);
-        $id = $request->get_param('id') ?? ($data['id'] ?? ($raw_data['id'] ?? null));
+        $id = self::get_route_param($request, 'id');
 
         if (!$id) {
             return $this->error_response('ID da família obrigatório', 400);
@@ -416,7 +416,7 @@ class Family extends Base\Model {
     }
 
     public function delete(WP_REST_Request $request): WP_REST_Response {
-        $id = $request->get_param('id') ?? $request->get_json_params()['id'] ?? null;
+        $id = self::get_route_param($request, 'id');
 
         if (!$id) {
             return $this->error_response('ID obrigatório', 400);

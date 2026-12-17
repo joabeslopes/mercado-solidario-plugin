@@ -23,6 +23,7 @@ This directory is a WordPress plugin for administering a charity market. It requ
 
 - Keep the request flow `Router -> Controller -> Model`. Controllers coordinate; models own persistence and REST response construction.
 - Controllers must extend `Mercado_Solidario\Base\Controller`, assign a model in their constructor, and use `$this->register()` for REST endpoints. Preserve `Base\Controller::register()` for custom nested routes instead of calling `register_rest_route()` directly.
+- REST routes: the collection route (`/family`) handles search (`GET`) and create (`POST`); the item route (`/family/(?P<id>\d+)`) handles update (`PUT`) and delete (`DELETE`); nested resources follow the same shape (`/family/(?P<family_id>\d+)/person/(?P<person_id>\d+)`). Resource ids go only in the URL, never in the body or query string; models read them with `Base\Model::get_route_param()`, because `WP_REST_Request::get_param()` gives the JSON body and the query string priority over the URL. Query strings carry only search filters. The body carries only the data being created or changed.
 - REST callbacks belong to model methods and return `WP_REST_Response` through `success_response()` or `error_response()`.
 - Keep the WordPress REST namespace `mercado-solidario/v1` and the `ms_` custom-table prefix.
 - Use `DatabaseManager` for plugin custom-table operations. Build table names through `DatabaseManager::get_table_name()` and use `DatabaseManager::prepare()` for parameterized SQL.

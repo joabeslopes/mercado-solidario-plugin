@@ -288,8 +288,8 @@ class EntityPerson extends Base\Model {
     }
 
     public function get(WP_REST_Request $request): WP_REST_Response {
-        $person_id = $request->get_param('person_id');
-        $entity_id = $request->get_param('entity_id');
+        $person_id = self::get_route_param($request, 'person_id');
+        $entity_id = self::get_route_param($request, 'entity_id');
 
         if ($person_id && $entity_id) {
             $result = $this->get_by_person_and_entity((int) $person_id, (int) $entity_id);
@@ -318,8 +318,8 @@ class EntityPerson extends Base\Model {
 
     public function post(WP_REST_Request $request): WP_REST_Response {
         $data = $request->get_json_params();
-        $person_id = $data['person_id'] ?? $request->get_param('person_id');
-        $entity_id = $data['entity_id'] ?? $request->get_param('entity_id');
+        $person_id = $data['person_id'] ?? null;
+        $entity_id = self::get_route_param($request, 'entity_id');
 
         if (!$person_id || !$entity_id) {
             return $this->error_response('Dados inválidos: person_id e entity_id são obrigatórios', 400);
@@ -348,8 +348,8 @@ class EntityPerson extends Base\Model {
 
     public function put(WP_REST_Request $request): WP_REST_Response {
         $data = $request->get_json_params();
-        $person_id = $request->get_param('person_id') ?? $data['person_id'] ?? null;
-        $entity_id = $request->get_param('entity_id') ?? $data['entity_id'] ?? null;
+        $person_id = self::get_route_param($request, 'person_id');
+        $entity_id = self::get_route_param($request, 'entity_id');
 
         if (!$person_id || !$entity_id) {
             return $this->error_response('Dados inválidos: person_id e entity_id são obrigatórios', 400);
@@ -386,9 +386,8 @@ class EntityPerson extends Base\Model {
     }
 
     public function delete(WP_REST_Request $request): WP_REST_Response {
-        $data = $request->get_json_params();
-        $person_id = $request->get_param('person_id') ?? ($data['person_id'] ?? null);
-        $entity_id = $request->get_param('entity_id') ?? ($data['entity_id'] ?? null);
+        $person_id = self::get_route_param($request, 'person_id');
+        $entity_id = self::get_route_param($request, 'entity_id');
 
         if (!$person_id || !$entity_id) {
             return $this->error_response('Dados inválidos: person_id e entity_id são obrigatórios', 400);

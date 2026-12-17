@@ -15,7 +15,7 @@ class FamilyPerson extends Base\Controller {
         $collection_route = '/family/(?P<family_id>\d+)/person';
         $item_route       = '/family/(?P<family_id>\d+)/person/(?P<person_id>\d+)';
 
-        $this->register(['get', 'post', 'put'], $collection_route);
+        $this->register(['get', 'post'], $collection_route);
         $this->register(['put', 'delete'], $item_route);
     }
 }

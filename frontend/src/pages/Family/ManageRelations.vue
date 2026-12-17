@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import familiesObj from '../../js/familyManager';
 import entityManager from '../../js/entityManager';
-import { entityPersonStatusOptions, RELATION_TITULAR, getRelationLabel } from '../../js/familyFields';
+import { entityPersonStatusOptions, getRelationLabel } from '../../js/familyFields';
 import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
@@ -58,27 +58,17 @@ async function loadRelationMembers() {
   if (!membersResponse.ok) errors.push(membersResponse.message);
   const allMembers = membersResponse.ok ? membersResponse.data : [];
 
-  if (allMembers && allMembers.length > 0) {
-    allMembers.forEach(member => {
-      members.push({
-        id: member.person_id,
-        name: member.name,
-        type: member.relation,
-        entities: [],
-        originalEntities: [],
-        loading: true
-      });
-    });
-  } else {
+  // Only real members (with a person_id) can have entity relations
+  allMembers.forEach(member => {
     members.push({
-      id: relationFamily.value.person_id || relationFamily.value.id,
-      name: relationFamily.value.name,
-      type: RELATION_TITULAR,
+      id: member.person_id,
+      name: member.name,
+      type: member.relation,
       entities: [],
       originalEntities: [],
       loading: true
     });
-  }
+  });
 
   familyMembers.value = members;
 

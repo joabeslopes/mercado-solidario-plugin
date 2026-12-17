@@ -7,6 +7,7 @@ import familyFields, {
   relationOptions,
   getRelationLabel
 } from '../js/familyFields';
+import familiesObj from '../js/familyManager';
 
 const props = defineProps(['members', 'action_name']);
 const emit = defineEmits(['send', 'update:members']);
@@ -34,7 +35,7 @@ const columns = [
   },
   {
     ...familyFields.birth_date,
-    format: formatDateForDisplay
+    format: date => familiesObj.formatDateToUser(date)
   },
   {
     ...familyFields.cpf,
@@ -188,13 +189,6 @@ function saveAll() {
   emit('send', localMembers.value);
 }
 
-function formatDateForDisplay(dateStr) {
-  if (!dateStr) return null;
-  if (dateStr.includes('/')) return dateStr;
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-}
 </script>
 
 <template>

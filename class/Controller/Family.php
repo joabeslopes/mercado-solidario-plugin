@@ -11,9 +11,11 @@ class Family extends Base\Controller {
 
     public function __construct() {
         $this->model = new Model\Family();
+
+        $item_route = '/family/(?P<id>\d+)';
+
         $this->register('get');
         $this->register('post');
-        $this->register('put');
-        $this->register('delete');
+        $this->register(['put', 'delete'], $item_route);
     }
 }

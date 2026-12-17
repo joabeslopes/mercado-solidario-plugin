@@ -28,26 +28,6 @@ const familyFormFields = [
   familyFields.notes
 ];
 
-function formatDateForApi(dateStr) {
-  if (!dateStr) return null;
-  const digits = String(dateStr).replace(/\D/g, '');
-  if (digits.length < 8) return null;
-
-  const day = digits.substring(0, 2);
-  const month = digits.substring(2, 4);
-  const year = digits.substring(4, 8);
-  return `${year}-${month}-${day}`;
-}
-
-function formatDateForDisplay(dateStr) {
-  if (!dateStr) return null;
-  if (dateStr.includes('/')) return dateStr;
-
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-}
-
 function resolveFamily() {
   const routeFamily = router.options.history.state?.family;
   const familyId = Number(route.params.id);
@@ -83,7 +63,7 @@ async function loadMembers() {
     const mapped = response.data.map(person => ({
       ...person,
       _tempId: `existing-${person.person_id}`,
-      birth_date: formatDateForDisplay(person.birth_date)
+      birth_date: familiesObj.formatDateToUser(person.birth_date)
     }));
 
     members.value = mapped;
@@ -127,7 +107,7 @@ async function saveMembers(currentMembers) {
       const response = await familiesObj.addMember(familyId, {
         name: member.name,
         relation: member.relation,
-        birth_date: formatDateForApi(member.birth_date),
+        birth_date: familiesObj.formatDateToApi(member.birth_date),
         cpf: member.cpf,
         phone: member.phone
       });
@@ -152,11 +132,10 @@ async function saveMembers(currentMembers) {
 
     if (!isChanged) continue;
 
-    const response = await familiesObj.updateMember(familyId, {
-      person_id: member.person_id,
+    const response = await familiesObj.updateMember(familyId, member.person_id, {
       name: member.name,
       relation: member.relation,
-      birth_date: formatDateForApi(member.birth_date),
+      birth_date: familiesObj.formatDateToApi(member.birth_date),
       cpf: member.cpf,
       phone: member.phone
     });

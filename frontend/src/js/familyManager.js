@@ -89,11 +89,7 @@ class familyManager {
   };
 
   async deleteFamily(id){
-    const request = {
-      'id': id
-    };
-  
-    const response = await del('/family', request);
+    const response = await del(`/family/${id}`);
   
     if (response.ok){
       for (const index in this.families.value) {
@@ -127,9 +123,7 @@ class familyManager {
     const { id, year, period, addr_cep, addr_number, addr_compl, notes } = family;
 
     const request = {
-      'id': id,
       'updatedFamily': {
-        id,
         year,
         period,
         addr_cep,
@@ -139,7 +133,7 @@ class familyManager {
       }
     };
 
-    return put('/family', request);
+    return put(`/family/${id}`, request);
   };
 
   // Family members (/family/:familyId/person)
@@ -151,8 +145,8 @@ class familyManager {
     return post(`/family/${familyId}/person`, member);
   }
 
-  updateMember(familyId, member) {
-    const personId = member.person_id || member.id;
+  // the ids go in the URL; member holds only the person data and relation
+  updateMember(familyId, personId, member) {
     return put(`/family/${familyId}/person/${personId}`, member);
   }
 
