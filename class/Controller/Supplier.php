@@ -18,8 +18,6 @@ class Supplier extends Base\Controller{
 
         add_action('init', [$this, 'load_post_type']);
         $this->register('get');
-        $this->register('post');
-        $this->register('delete');
     }
 
     public function load_post_type(){
