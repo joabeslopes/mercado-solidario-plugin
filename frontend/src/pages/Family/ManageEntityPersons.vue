@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
@@ -14,8 +14,8 @@ const route = useRoute();
 const router = useRouter();
 
 const entity = ref(null);
-const persons = ref([]);
-const originalPersons = ref([]);
+// The last search is kept by entityManager, like familyManager does for Search.vue
+const persons = computed(() => entityManager.getEntityPersonRows(entity.value?.id));
 const editingRows = ref([]);
 const loading = ref(false);
 
@@ -83,33 +83,19 @@ async function resolveEntity() {
   }
 }
 
-async function loadPersons() {
-  if (!entity.value) return;
-
+async function loadPersons(reload = false) {
   loading.value = true;
-  const response = await entityManager.getEntityPersons(entity.value.id, filter.value);
-
-  persons.value = response.data.map(person => ({
-    ...person,
-    _rowKey: `${person.family_id}-${person.person_id}`,
-    birth_date: familiesObj.formatDateToUser(person.birth_date)
-  }));
-  originalPersons.value = JSON.parse(JSON.stringify(persons.value));
+  const response = reload
+    ? await entityManager.reloadEntityPersons()
+    : await entityManager.searchEntityPersons(entity.value.id, filter.value);
   editingRows.value = [];
-
   loading.value = false;
+
   return response;
 }
 
-function getUpdatedPersons() {
-  return persons.value.filter(person => {
-    const original = originalPersons.value.find(item => item._rowKey === person._rowKey);
-    return original && (original.status !== person.status || original.notes !== person.notes);
-  });
-}
-
 function hasPendingChanges() {
-  return getUpdatedPersons().length > 0 || editingRows.value.length > 0;
+  return entityManager.getUpdatedEntityPersons().length > 0 || editingRows.value.length > 0;
 }
 
 // The search reloads the list, so unsaved edits would be lost
@@ -127,14 +113,9 @@ async function search() {
   }
 }
 
-// Row edits only change the local list; they are sent to the API by "Salvar"
+// Row edits only change the cached rows; they are sent to the API by "Salvar"
 function savePerson(event) {
-  const person = event.newData;
-  const index = persons.value.findIndex(item => item._rowKey === person._rowKey);
-
-  if (index !== -1) {
-    persons.value[index] = person;
-  }
+  entityManager.editEntityPersonRow(event.newData);
 }
 
 async function saveAll() {
@@ -143,7 +124,7 @@ async function saveAll() {
     return;
   }
 
-  const updated = getUpdatedPersons();
+  const updated = entityManager.getUpdatedEntityPersons();
 
   if (!updated.length) {
     showPopup('Aviso', 'Nenhuma alteração para salvar.');
@@ -161,7 +142,7 @@ async function saveAll() {
     if (!response.ok) errors.push(`${person.name}: ${response.message}`);
   }
 
-  const reload = await loadPersons();
+  const reload = await loadPersons(true);
   if (!reload.ok) errors.push(reload.message);
 
   showResultPopup(errors, 'Todas as alterações foram salvas.');
@@ -169,8 +150,9 @@ async function saveAll() {
 
 async function handleAction({ action, item: person }) {
   const leavesPage = action.event === 'family' || action.event === 'log';
-  if (leavesPage && hasPendingChanges() && !confirm('Existem alterações não salvas. Deseja descartá-las?')) {
-    return;
+  if (leavesPage && hasPendingChanges()) {
+    if (!confirm('Existem alterações não salvas. Deseja descartá-las?')) return;
+    entityManager.discardEntityPersonChanges();
   }
 
   if (action.event === 'family') {
@@ -223,8 +205,6 @@ async function handleAction({ action, item: person }) {
     return;
   }
 
-  persons.value = persons.value.filter(item => item._rowKey !== person._rowKey);
-  originalPersons.value = originalPersons.value.filter(item => item._rowKey !== person._rowKey);
   editingRows.value = editingRows.value.filter(item => item._rowKey !== person._rowKey);
   showPopup('Sucesso', 'Associação removida.');
 }
