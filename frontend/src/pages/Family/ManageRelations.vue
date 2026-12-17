@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import familiesObj from '../../js/familyManager';
 import entityManager from '../../js/entityManager';
-import entityPersonStatusOptions from '../../js/entityPersonStatusOptions';
+import { entityPersonStatusOptions, RELATION_TITULAR, getRelationLabel } from '../../js/familyFields';
 import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
@@ -73,7 +73,7 @@ async function loadRelationMembers() {
     members.push({
       id: relationFamily.value.person_id || relationFamily.value.id,
       name: relationFamily.value.name,
-      type: 'Titular',
+      type: RELATION_TITULAR,
       entities: [],
       originalEntities: [],
       loading: true
@@ -307,7 +307,7 @@ onMounted(async () => {
         <div v-else class="fullWidth membersList">
           <div v-for="member in familyMembers" :key="member.id" class="person-card">
             <div class="person-header">
-              <h3>{{ member.name }} <small>({{ member.type }})</small></h3>
+              <h3>{{ member.name }} <small>({{ getRelationLabel(member.type) }})</small></h3>
             </div>
 
             <div class="person-content">

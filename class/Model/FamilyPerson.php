@@ -15,18 +15,22 @@ class FamilyPerson extends Base\Model {
 
     public int $family_id;
     public int $person_id;
-    public string $relation = 'Titular';
+    public const RELATION_TITULAR = 'titular';
+    public const RELATION_DEFAULT = 'outros';
 
+    // Stored keys: lowercase and without accents. Labels are built in the frontend
     public const ALLOWED_RELATIONS = [
-        'Titular',
-        'Pai',
-        'Mãe',
-        'Irmã(o)',
-        'Filha(o)',
-        'Neta(o)',
-        'Prima(o)',
-        'Outros'
+        self::RELATION_TITULAR,
+        'pai',
+        'mae',
+        'irma(o)',
+        'filha(o)',
+        'neta(o)',
+        'prima(o)',
+        self::RELATION_DEFAULT
     ];
+
+    public string $relation = self::RELATION_TITULAR;
 
     public function __construct() {
         register_activation_hook(
@@ -57,6 +61,15 @@ class FamilyPerson extends Base\Model {
         DatabaseManager::create_table(self::TABLE_NAME, $columns, $keys);
     }
 
+    public static function normalize_relation($relation): string {
+        $key = self::normalize_key($relation);
+        return in_array($key, self::ALLOWED_RELATIONS, true) ? $key : self::RELATION_DEFAULT;
+    }
+
+    public static function is_titular($relation): bool {
+        return self::normalize_key($relation) === self::RELATION_TITULAR;
+    }
+
     public function set_family_id($family_id): void {
         $this->family_id = (int) sanitize_text_field((string) $family_id);
     }
@@ -66,12 +79,7 @@ class FamilyPerson extends Base\Model {
     }
 
     public function set_relation($relation): void {
-        $sanit_rel = sanitize_text_field($relation ?? '');
-        if (in_array($sanit_rel, self::ALLOWED_RELATIONS)) {
-            $this->relation = $sanit_rel;
-        } else {
-            $this->relation = 'Outros';
-        }
+        $this->relation = self::normalize_relation($relation);
     }
 
     public function fill_from_array(array $data): void {
@@ -108,10 +116,10 @@ class FamilyPerson extends Base\Model {
             FROM {$table_name} fp
             JOIN {$person_table} p ON fp.person_id = p.id
             WHERE fp.family_id = %d
-            ORDER BY (fp.relation = 'Titular') DESC, fp.created_at ASC
+            ORDER BY (fp.relation = %s) DESC, fp.created_at ASC
         ";
 
-        $rows = DatabaseManager::get_results($query, [$family_id]);
+        $rows = DatabaseManager::get_results($query, [$family_id, self::RELATION_TITULAR]);
         return $rows ?: [];
     }
 
@@ -123,11 +131,11 @@ class FamilyPerson extends Base\Model {
             SELECT fp.*, p.name, p.cpf, p.phone, p.birth_date
             FROM {$table_name} fp
             JOIN {$person_table} p ON fp.person_id = p.id
-            WHERE fp.family_id = %d AND fp.relation = 'Titular'
+            WHERE fp.family_id = %d AND fp.relation = %s
             LIMIT 1
         ";
 
-        $row = DatabaseManager::get_row($query, [$family_id]);
+        $row = DatabaseManager::get_row($query, [$family_id, self::RELATION_TITULAR]);
         return $row ? (array)$row : null;
     }
 
@@ -136,8 +144,8 @@ class FamilyPerson extends Base\Model {
             return false;
         }
 
-        // Validate single 'Titular' constraint
-        if ($this->relation === 'Titular') {
+        // Validate single titular constraint
+        if ($this->relation === self::RELATION_TITULAR) {
             $existing_titular = self::get_titular($this->family_id);
             if ($existing_titular && (int)$existing_titular['person_id'] !== $this->person_id) {
                 return false; // Cannot have multiple titulares
@@ -183,7 +191,7 @@ class FamilyPerson extends Base\Model {
 
         // Titular cannot be deleted
         $relation = is_array($row) ? ($row['relation'] ?? '') : ($row->relation ?? '');
-        if ($relation === 'Titular') {
+        if (self::is_titular($relation)) {
             return false;
         }
 
@@ -223,7 +231,7 @@ class FamilyPerson extends Base\Model {
         $fp = new self();
         $fp->set_family_id((int)$family_id);
         $fp->set_person_id($person->id);
-        $fp->set_relation($data['relation'] ?? 'Outros');
+        $fp->set_relation($data['relation'] ?? self::RELATION_DEFAULT);
 
         if ($fp->save()) {
             return $this->success_response([
@@ -285,21 +293,25 @@ class FamilyPerson extends Base\Model {
         // Update relation in ms_family_person if non-Titular
         $relation = $existing->relation;
         if (isset($data['relation'])) {
-            if ($existing->relation === 'Titular' && $data['relation'] !== 'Titular') {
+            $new_relation = self::normalize_relation($data['relation']);
+            $existing_is_titular = self::is_titular($existing->relation);
+            $new_is_titular = $new_relation === self::RELATION_TITULAR;
+
+            if ($existing_is_titular && !$new_is_titular) {
                 return 'A relação do membro Titular não pode ser alterada';
             }
-            if ($existing->relation !== 'Titular' && $data['relation'] === 'Titular') {
+            if (!$existing_is_titular && $new_is_titular) {
                 return 'Não é permitido alterar outro membro para Titular';
             }
-            if ($existing->relation !== $data['relation']) {
+            if ($existing->relation !== $new_relation) {
                 DatabaseManager::update(
                     self::TABLE_NAME,
-                    ['relation' => $data['relation']],
+                    ['relation' => $new_relation],
                     ['family_id' => $family_id, 'person_id' => $person_id],
                     ['%s'],
                     ['%d', '%d']
                 );
-                $relation = $data['relation'];
+                $relation = $new_relation;
             }
         }
 

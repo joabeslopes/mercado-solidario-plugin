@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import FamilyInputs from '../../components/FamilyInputs.vue';
-import familyFields from '../../js/familyFields';
+import familyFields, { RELATION_TITULAR } from '../../js/familyFields';
 import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import Button from 'primevue/button';
@@ -25,7 +25,7 @@ async function createFamily() {
   const currentMembers = personCrudRef.value
     ? personCrudRef.value.getSyncedMembers()
     : members.value;
-  const titular = currentMembers.find(member => member.relation === 'Titular');
+  const titular = currentMembers.find(member => member.relation === RELATION_TITULAR);
 
   // 2. Validate titular data
   if (!titular || !titular.name || !titular.cpf || !titular.phone) {
@@ -35,7 +35,7 @@ async function createFamily() {
 
   // 3. Filter out additional rows that were added but left blank
   const validMembers = currentMembers.filter(m =>
-    m.relation !== 'Titular' && m.name && m.name.trim() !== ''
+    m.relation !== RELATION_TITULAR && m.name && m.name.trim() !== ''
   );
 
   // 4. Validate relations on valid members

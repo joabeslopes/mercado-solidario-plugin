@@ -25,6 +25,15 @@ class Model {
             $status
         );
     }
+    /**
+     * Normalize a stored key value: sanitized, lowercase and without accents.
+     * Readable labels are a frontend responsibility.
+     */
+    public static function normalize_key($value): string {
+        $sanit = sanitize_text_field((string) ($value ?? ''));
+        return strtolower(remove_accents($sanit));
+    }
+
     public static function build_from_post(WP_Post $post){
     }
     public function get(WP_REST_Request $request): WP_REST_Response {

@@ -21,7 +21,8 @@ class EntityPersonLog extends Base\Model {
     public string $time = '';
     public string $registry = '';
 
-    private array $allowed_registry = ['Presente', 'Ausente'];
+    // Stored keys: lowercase and without accents. Labels are built in the frontend
+    private array $allowed_registry = ['presente', 'ausente'];
 
     public function __construct() {
         register_activation_hook(
@@ -72,7 +73,7 @@ class EntityPersonLog extends Base\Model {
     }
 
     public function is_allowed_registry($registry): bool {
-        return in_array($registry, $this->allowed_registry, true);
+        return in_array(self::normalize_key($registry), $this->allowed_registry, true);
     }
 
     public function set_id($id): void {
@@ -102,7 +103,7 @@ class EntityPersonLog extends Base\Model {
     }
 
     public function set_registry($registry): void {
-        $sanit_registry = sanitize_text_field((string) ($registry ?? ''));
+        $sanit_registry = self::normalize_key($registry);
         if ($this->is_allowed_registry($sanit_registry)) {
             $this->registry = $sanit_registry;
         }
@@ -200,7 +201,7 @@ class EntityPersonLog extends Base\Model {
             $values[] = (int) $filters['person_id'];
         }
         if (!empty($filters['registry'])) {
-            $registry = sanitize_text_field($filters['registry']);
+            $registry = self::normalize_key($filters['registry']);
             if ($this->is_allowed_registry($registry)) {
                 $where_clauses[] = 'l.registry = %s';
                 $values[] = $registry;

@@ -2,7 +2,11 @@
 import { ref, defineEmits, defineProps, watch } from 'vue';
 import Button from 'primevue/button';
 import FamilyDataTable from './FamilyDataTable.vue';
-import familyFields from '../js/familyFields';
+import familyFields, {
+  RELATION_TITULAR,
+  relationOptions,
+  getRelationLabel
+} from '../js/familyFields';
 
 const props = defineProps(['members', 'action_name']);
 const emit = defineEmits(['send', 'update:members']);
@@ -11,15 +15,6 @@ const localMembers = ref([]);
 const editingRows = ref([]);
 let nextId = 0;
 
-const relationOptions = [
-  { value: 'Pai', label: 'Pai' },
-  { value: 'Mãe', label: 'Mãe' },
-  { value: 'Irmã(o)', label: 'Irmã(o)' },
-  { value: 'Filha(o)', label: 'Filha(o)' },
-  { value: 'Neta(o)', label: 'Neta(o)' },
-  { value: 'Prima(o)', label: 'Prima(o)' },
-  { value: 'Outros', label: 'Outros' }
-];
 const columns = [
   {
     ...familyFields.name,
@@ -28,13 +23,13 @@ const columns = [
   {
     field: 'relation',
     header: 'Relação',
-    format: value => value || '---',
+    format: value => (value ? getRelationLabel(value) : '---'),
     editor: 'select',
     options: relationOptions,
     optionLabel: 'label',
     optionValue: 'value',
     placeholder: 'Selecione a relação',
-    editorCondition: data => data.relation !== 'Titular',
+    editorCondition: data => data.relation !== RELATION_TITULAR,
     editorFallback: 'text'
   },
   {
@@ -56,7 +51,7 @@ const actions = [
     event: 'remove',
     title: 'Remover Membro',
     severity: 'danger',
-    visible: member => member.relation !== 'Titular'
+    visible: member => member.relation !== RELATION_TITULAR
   }
 ];
 const addButton = {
@@ -72,12 +67,12 @@ function createTitular() {
     birth_date: '',
     cpf: '',
     phone: '',
-    relation: 'Titular'
+    relation: RELATION_TITULAR
   };
 }
 
 function ensureTitular() {
-  if (!localMembers.value.some(member => member.relation === 'Titular')) {
+  if (!localMembers.value.some(member => member.relation === RELATION_TITULAR)) {
     localMembers.value.unshift(createTitular());
     return true;
   }
@@ -115,7 +110,7 @@ function addNewRow() {
     birth_date: '',
     cpf: '',
     phone: '',
-    relation: 'Filha(o)'
+    relation: 'filha(o)'
   };
   localMembers.value.push(newRow);
   editingRows.value = [...editingRows.value, newRow];
@@ -124,7 +119,7 @@ function addNewRow() {
 
 function removeMember(index) {
   const member = localMembers.value[index];
-  if (member && member.relation === 'Titular') {
+  if (member && member.relation === RELATION_TITULAR) {
     return;
   }
   localMembers.value.splice(index, 1);
@@ -154,7 +149,7 @@ const onRowEditSave = (event) => {
 
 const onRowEditCancel = (event) => {
   let { data, index } = event;
-  if (data.relation !== 'Titular' && !data.id && (!data.name || data.name.trim() === '')) {
+  if (data.relation !== RELATION_TITULAR && !data.id && (!data.name || data.name.trim() === '')) {
     localMembers.value.splice(index, 1);
     emitUpdate();
   }

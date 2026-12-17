@@ -1,8 +1,19 @@
-import entityPersonStatusOptions from './entityPersonStatusOptions';
-
 // Field definitions shared by FamilyInputs (forms) and FamilyDataTable (columns).
 // Keys follow the FamilyDataTable column shape: field, header, editor, mask, placeholder, options...
 // `editor` can be: input, input-mask, number, select, textarea
+
+// Option values match the keys stored by the API (lowercase, without accents)
+export const entityPersonStatusOptions = [
+  { value: 'planejado', label: 'Planejado' },
+  { value: 'ativo', label: 'Ativo' },
+  { value: 'concluido', label: 'Concluido' },
+  { value: 'inativo', label: 'Inativo' }
+];
+
+export const entityPersonLogRegistryOptions = [
+  { value: 'presente', label: 'Presente' },
+  { value: 'ausente', label: 'Ausente' }
+];
 
 export const periodOptions = [
   { label: '1 (Janeiro a Junho)', value: 1 },
@@ -14,6 +25,29 @@ export const statusFilterOptions = [
   ...entityPersonStatusOptions,
   { value: '', label: 'Todos' }
 ];
+
+export const RELATION_TITULAR = 'titular';
+export const RELATION_DEFAULT = 'outros';
+
+export const titularRelationOption = { value: RELATION_TITULAR, label: 'Titular' };
+
+// Options a member can be assigned to; titular is set only by the system
+export const relationOptions = [
+  { value: 'pai', label: 'Pai' },
+  { value: 'mae', label: 'Mãe' },
+  { value: 'irma(o)', label: 'Irmã(o)' },
+  { value: 'filha(o)', label: 'Filha(o)' },
+  { value: 'neta(o)', label: 'Neta(o)' },
+  { value: 'prima(o)', label: 'Prima(o)' },
+  { value: RELATION_DEFAULT, label: 'Outros' }
+];
+
+export function getRelationLabel(relation) {
+  const option = [titularRelationOption, ...relationOptions].find(
+    item => item.value === relation
+  );
+  return option ? option.label : relation;
+}
 
 // Select options must match by type; the API may return the period as a string
 export function normalizePeriod(period) {

@@ -230,13 +230,17 @@ class Family extends Base\Model {
         $query = "
             SELECT f.*, p.name, p.cpf, p.phone, p.birth_date, p.id as person_id
             FROM {$table_name} f
-            LEFT JOIN {$fp_table} fp ON f.id = fp.family_id AND fp.relation = 'Titular'
+            LEFT JOIN {$fp_table} fp ON f.id = fp.family_id AND fp.relation = %s
             LEFT JOIN {$person_table} p ON fp.person_id = p.id
             WHERE {$where_sql}
             ORDER BY f.id DESC
         ";
 
-        $rows = DatabaseManager::get_results($query, $values);
+        // The titular placeholder in the JOIN comes before the WHERE placeholders
+        $rows = DatabaseManager::get_results(
+            $query,
+            array_merge([FamilyPerson::RELATION_TITULAR], $values)
+        );
 
         return !empty($rows) ? $rows : null;
     }
@@ -285,14 +289,14 @@ class Family extends Base\Model {
         // Identify titular person
         $titular_data = null;
         foreach ($persons_data as $p) {
-            if (($p['relation'] ?? '') === 'Titular') {
+            if (FamilyPerson::is_titular($p['relation'] ?? '')) {
                 $titular_data = $p;
                 break;
             }
         }
         if (!$titular_data) {
             $titular_data = $persons_data[0];
-            $titular_data['relation'] = 'Titular';
+            $titular_data['relation'] = FamilyPerson::RELATION_TITULAR;
         }
 
         // Validate Titular person mandatory fields
@@ -336,13 +340,13 @@ class Family extends Base\Model {
         $fp = new FamilyPerson();
         $fp->set_family_id($family->id);
         $fp->set_person_id($person->id);
-        $fp->set_relation('Titular');
+        $fp->set_relation(FamilyPerson::RELATION_TITULAR);
         $fp->save();
 
         // Create and link all additional family members
         foreach ($persons_data as $member_data) {
             // Skip titular person (already created)
-            if (($member_data['relation'] ?? '') === 'Titular' || $member_data === $titular_data) {
+            if (FamilyPerson::is_titular($member_data['relation'] ?? '') || $member_data === $titular_data) {
                 continue;
             }
 
@@ -368,7 +372,7 @@ class Family extends Base\Model {
                 $fp_member = new FamilyPerson();
                 $fp_member->set_family_id($family->id);
                 $fp_member->set_person_id($member_person->id);
-                $fp_member->set_relation($member_data['relation'] ?? 'Outros');
+                $fp_member->set_relation($member_data['relation'] ?? FamilyPerson::RELATION_DEFAULT);
                 $fp_member->save();
             }
         }

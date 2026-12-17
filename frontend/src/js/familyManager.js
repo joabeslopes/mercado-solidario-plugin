@@ -1,6 +1,6 @@
 import { ref } from 'vue';
-import { get, post, put, del } from './myApiClient';
-import buildQueryString from './buildQueryString';
+import { get, post, put, del, buildQueryString } from './myApiClient';
+import { RELATION_TITULAR, RELATION_DEFAULT } from './familyFields';
 
 // API helper: never shows popups. Every request method returns the myApiClient
 // response { ok, status, message, data }; the component decides what to show.
@@ -64,7 +64,7 @@ class familyManager {
         cpf: newFamily.cpf,
         phone: newFamily.phone,
         birth_date: formattedBirthDate,
-        relation: 'Titular'
+        relation: RELATION_TITULAR
       }
     ];
 
@@ -75,7 +75,7 @@ class familyManager {
           cpf: m.cpf || null,
           phone: m.phone || null,
           birth_date: this.formatDateToApi(m.birth_date),
-          relation: m.relation || 'Outros'
+          relation: m.relation || RELATION_DEFAULT
         });
       }
     }

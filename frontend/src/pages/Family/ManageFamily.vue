@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import FamilyInputs from '../../components/FamilyInputs.vue';
-import familyFields, { normalizePeriod } from '../../js/familyFields';
+import familyFields, { normalizePeriod, RELATION_TITULAR } from '../../js/familyFields';
 import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import showPopup, { showResultPopup } from '../../js/myPopup';
@@ -107,7 +107,7 @@ async function saveMembers(currentMembers) {
     .map(member => member.person_id);
 
   const removed = originalMembers.value.filter(
-    original => original.person_id && original.relation !== 'Titular' &&
+    original => original.person_id && original.relation !== RELATION_TITULAR &&
       !currentPersonIds.includes(original.person_id)
   );
 
@@ -157,7 +157,7 @@ async function saveMembers(currentMembers) {
 
     if (!response.ok) {
       errors.push(`${member.name}: ${response.message}`);
-    } else if (member.relation === 'Titular') {
+    } else if (member.relation === RELATION_TITULAR) {
       selectedFamily.value.name = member.name;
     }
   }
@@ -178,7 +178,7 @@ async function updateFamilyDetails() {
     return;
   }
 
-  const titular = currentMembers.find(member => member.relation === 'Titular');
+  const titular = currentMembers.find(member => member.relation === RELATION_TITULAR);
   const updatedFamily = { ...familyForm.value };
 
   if (titular) {

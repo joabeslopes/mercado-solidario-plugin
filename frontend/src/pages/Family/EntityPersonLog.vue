@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import Loading from '../../components/Loading.vue';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import entityManager from '../../js/entityManager';
-import entityPersonLogRegistryOptions from '../../js/entityPersonLogRegistryOptions';
+import { entityPersonLogRegistryOptions } from '../../js/familyFields';
 import familiesObj from '../../js/familyManager';
 import showPopup from '../../js/myPopup';
 import Button from 'primevue/button';
