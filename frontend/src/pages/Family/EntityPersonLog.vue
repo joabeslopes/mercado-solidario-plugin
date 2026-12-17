@@ -6,7 +6,7 @@ import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import entityManager from '../../js/entityManager';
 import { entityPersonLogRegistryOptions } from '../../js/familyFields';
 import familiesObj from '../../js/familyManager';
-import showPopup from '../../js/myPopup';
+import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
 import DatePicker from 'primevue/datepicker';
 import Select from 'primevue/select';
@@ -17,8 +17,12 @@ const router = useRouter();
 const entity = ref(null);
 const person = ref(null);
 const logs = ref([]);
+const originalLogs = ref([]);
+// Existing logs removed locally, deleted in the API by "Salvar"
+const removedLogs = ref([]);
 const editingRows = ref([]);
 const loading = ref(false);
+const isSaving = ref(false);
 
 // Empty values are skipped by buildQueryString, so all records are listed by default
 const filter = ref({ start_date: null, end_date: null, registry: '' });
@@ -28,7 +32,7 @@ const registryFilterOptions = [
   { value: '', label: 'Todos' }
 ];
 const actions = [
-  { icon: 'trash', event: 'delete', title: 'Excluir registro', severity: 'danger', visible: row => !row.isNew }
+  { icon: 'trash', event: 'delete', title: 'Excluir registro', severity: 'danger' }
 ];
 const columns = [
   {
@@ -109,10 +113,7 @@ async function resolveEntityAndPerson() {
 }
 
 async function loadLogs() {
-  if (!entity.value || !person.value) return;
-
   loading.value = true;
-  editingRows.value = [];
 
   const response = await entityManager.getEntityPersonLogs(entity.value.id, {
     person_id: person.value.person_id,
@@ -122,7 +123,36 @@ async function loadLogs() {
   });
 
   logs.value = response.data.map(buildLogRow);
+  originalLogs.value = JSON.parse(JSON.stringify(logs.value));
+  removedLogs.value = [];
+  editingRows.value = [];
+
   loading.value = false;
+  return response;
+}
+
+function isLogChanged(log) {
+  const original = originalLogs.value.find(item => item.id === log.id);
+  return original && (
+    original.date !== log.date ||
+    original.time !== log.time ||
+    original.registry !== log.registry
+  );
+}
+
+function hasPendingChanges() {
+  return editingRows.value.length > 0 ||
+    removedLogs.value.length > 0 ||
+    logs.value.some(log => log.isNew || isLogChanged(log));
+}
+
+// The search reloads the list, so unsaved edits would be lost
+async function search() {
+  if (hasPendingChanges() && !confirm('Existem alterações não salvas. Deseja descartá-las?')) {
+    return;
+  }
+
+  const response = await loadLogs();
 
   if (!response.ok) {
     showPopup('Erro ao buscar registros', response.message);
@@ -139,73 +169,101 @@ function addLog() {
   };
 
   logs.value.unshift(log);
-  editingRows.value = [log];
+  editingRows.value = [...editingRows.value, log];
 }
 
-async function saveLog(event) {
+// Row edits only change the local list; they are sent to the API by "Salvar"
+function saveLog(event) {
   const { date, time, registry } = event.newData;
   const original = event.data;
 
   if (!date || !time || !registry) {
     showPopup('Erro', 'Informe data, hora e registro.');
-    // Keep the new row in edit mode so the user can fix it
-    if (original.isNew) editingRows.value = [original];
-    return;
-  }
-
-  const data = {
-    date: familiesObj.formatDateToApi(date),
-    time,
-    registry
-  };
-
-  const response = original.isNew
-    ? await entityManager.addEntityPersonLog(entity.value.id, {
-        ...data,
-        person_id: person.value.person_id
-      })
-    : await entityManager.updateEntityPersonLog(entity.value.id, original.id, data);
-
-  if (!response.ok) {
-    showPopup('Erro ao salvar registro', response.message);
-    if (original.isNew) editingRows.value = [original];
+    // Keep the row in edit mode so the user can fix it
+    editingRows.value = [...editingRows.value, original];
     return;
   }
 
   const index = logs.value.findIndex(item => item.id === original.id);
   if (index !== -1) {
-    logs.value[index] = buildLogRow(response.data);
+    logs.value[index] = { ...event.newData };
   }
-  showPopup('Sucesso', 'Registro salvo');
 }
 
 function cancelLog(event) {
   if (!event.data.isNew) return;
 
-  logs.value.splice(event.index, 1);
+  logs.value = logs.value.filter(item => item.id !== event.data.id);
 }
 
-async function handleAction({ action, item: log }) {
+// Removal is local; existing logs are deleted in the API by "Salvar"
+function handleAction({ action, item: log }) {
   if (action.event !== 'delete') return;
 
-  if (!confirm(`Tem certeza que deseja excluir o registro de ${log.date} ${log.time}?`)) {
-    return;
-  }
-
-  const response = await entityManager.removeEntityPersonLog(entity.value.id, log.id);
-
-  if (!response.ok) {
-    showPopup('Erro ao remover registro', response.message);
-    return;
-  }
+  if (!log.isNew) removedLogs.value.push(log);
 
   logs.value = logs.value.filter(item => item.id !== log.id);
-  showPopup('Sucesso', 'Registro removido.');
+  editingRows.value = editingRows.value.filter(item => item.id !== log.id);
+}
+
+function logToApi(log) {
+  return {
+    date: familiesObj.formatDateToApi(log.date),
+    time: log.time,
+    registry: log.registry
+  };
+}
+
+async function saveAll() {
+  if (editingRows.value.length) {
+    showPopup('Erro', 'Confirme ou cancele as linhas em edição antes de salvar.');
+    return;
+  }
+
+  if (!hasPendingChanges()) {
+    showPopup('Aviso', 'Nenhuma alteração para salvar.');
+    return;
+  }
+
+  isSaving.value = true;
+  const errors = [];
+  const label = log => `${log.date} ${log.time}`;
+
+  for (const log of removedLogs.value) {
+    const response = await entityManager.removeEntityPersonLog(entity.value.id, log.id);
+    if (!response.ok) errors.push(`${label(log)}: ${response.message}`);
+  }
+
+  for (const log of logs.value) {
+    let response = null;
+
+    if (log.isNew) {
+      response = await entityManager.addEntityPersonLog(entity.value.id, {
+        ...logToApi(log),
+        person_id: person.value.person_id
+      });
+    } else if (isLogChanged(log)) {
+      response = await entityManager.updateEntityPersonLog(entity.value.id, log.id, logToApi(log));
+    }
+
+    if (response && !response.ok) errors.push(`${label(log)}: ${response.message}`);
+  }
+
+  const reload = await loadLogs();
+  if (!reload.ok) errors.push(reload.message);
+
+  isSaving.value = false;
+  showResultPopup(errors, 'Todas as alterações foram salvas.');
 }
 
 onMounted(async () => {
   await resolveEntityAndPerson();
-  await loadLogs();
+  if (!entity.value || !person.value) return;
+
+  const response = await loadLogs();
+  if (!response.ok) {
+    showPopup('Erro ao buscar registros', response.message);
+  }
 });
 </script>
 
@@ -236,7 +294,7 @@ onMounted(async () => {
             <p>Registro</p>
             <Select v-model="filter.registry" :options="registryFilterOptions" optionLabel="label" optionValue="value" placeholder="Selecione o registro" class="fullWidth" />
           </div>
-          <Button label="Buscar" @click="loadLogs" class="submitButton borderRound searchButton" />
+          <Button label="Buscar" @click="search" class="submitButton borderRound searchButton" />
         </div>
       </template>
     </div>
@@ -260,6 +318,13 @@ onMounted(async () => {
           @save="saveLog"
           @cancel="cancelLog"
         />
+
+        <Button
+          label="Salvar"
+          @click="saveAll"
+          :loading="isSaving"
+          class="submitButton borderRound masterActionButton"
+        />
       </div>
     </div>
   </div>
@@ -276,5 +341,10 @@ onMounted(async () => {
 
 .searchButton {
   width: 15%;
+}
+
+.masterActionButton {
+  width: 20%;
+  margin-top: 20px;
 }
 </style>
