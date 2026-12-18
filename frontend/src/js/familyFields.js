@@ -165,7 +165,7 @@ function importOption(target, field, header) {
 }
 
 export const importFieldOptions = [
-  importOption('family', 'id', 'Identificador'),
+  importOption('family', 'id', 'ID'),
   ...['year', 'period', 'addr_cep', 'addr_number', 'addr_compl', 'notes'].map(field =>
     importOption('family', field, familyFields[field].header)
   ),
