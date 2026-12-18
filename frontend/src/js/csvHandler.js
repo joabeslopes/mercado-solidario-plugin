@@ -12,6 +12,32 @@ export default class csvHandler {
     return `export_${Date.now()}.csv`;
   }
 
+  // Lowercase, without accents, with spaces, '_' and '-' collapsed to one space,
+  // to compare text typed by users (e.g. "Data_Nascimento" and "data de nascimento")
+  static normalizeText(text) {
+    return String(text ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[\s_-]+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  // First option whose `keys` (string or array of strings) match the text
+  // after normalization; null when nothing matches or the text is empty
+  static findOption(text, options, keys = ['value', 'label']) {
+    const normalized = csvHandler.normalizeText(text);
+    if (!normalized) {
+      return null;
+    }
+
+    return options.find(option =>
+      keys
+        .flatMap(key => option[key] ?? [])
+        .some(candidate => csvHandler.normalizeText(candidate) === normalized)
+    ) ?? null;
+  }
+
   sanitize(value) {
     if (value === null || value === undefined) {
       return '';

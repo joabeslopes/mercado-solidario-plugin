@@ -10,6 +10,8 @@ import csvHandler from '../js/csvHandler';
 import showPopup from '../js/myPopup';
 
 // Popup that maps each CSV column to one of `fieldOptions` (or ignores it).
+// Columns whose name matches an option's label, header, field, value or
+// aliases start with that option selected.
 // It only reads the column names; on "Importar" it emits
 // { file, separator, columns: [{ index, name, field }] }, field null when ignored,
 // and the parent parses the whole file.
@@ -64,12 +66,25 @@ function loadColumns() {
   }
 
   const headers = new csvHandler(separator.value).parseHeaders(fileText.value);
-  columns.value = headers.map((name, index) => ({
-    index,
-    name,
-    field: null,
-    ignore: false
-  }));
+  const used = new Set();
+
+  columns.value = headers.map((name, index) => {
+    const field = guessField(name, used);
+    if (field) {
+      used.add(field);
+    }
+
+    return { index, name, field, ignore: false };
+  });
+}
+
+// Option matching the column name (label, header, field name or alias),
+// skipping options already taken by a previous column; null leaves it to the user
+function guessField(name, used) {
+  const available = props.fieldOptions.filter(option => !used.has(option.value));
+  const option = csvHandler.findOption(name, available, ['label', 'header', 'field', 'value', 'aliases']);
+
+  return option ? option.value : null;
 }
 
 // Typing another separator splits the column names again

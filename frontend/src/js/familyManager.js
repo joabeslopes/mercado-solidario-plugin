@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { get, post, put, del, buildQueryString } from './myApiClient';
+import csvHandler from './csvHandler';
 import {
   RELATION_DEFAULT,
   RELATION_TITULAR,
@@ -165,26 +166,14 @@ class familyManager {
 
   // CSV import
 
-  // Lowercase without accents, to compare user text with option values/labels
-  normalizeText(text) {
-    return String(text ?? '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .trim()
-      .toLowerCase();
-  }
-
   // Relation typed in the CSV (value or label, e.g. "Mãe" or "mae") to its
   // option value; '' when empty, RELATION_DEFAULT when not recognized
   normalizeRelation(relation) {
-    const text = this.normalizeText(relation);
-    if (!text) {
+    if (!csvHandler.normalizeText(relation)) {
       return '';
     }
 
-    const option = [titularRelationOption, ...relationOptions].find(item =>
-      this.normalizeText(item.value) === text || this.normalizeText(item.label) === text
-    );
+    const option = csvHandler.findOption(relation, [titularRelationOption, ...relationOptions]);
     return option ? option.value : RELATION_DEFAULT;
   }
 

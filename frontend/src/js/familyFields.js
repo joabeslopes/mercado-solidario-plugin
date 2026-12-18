@@ -138,19 +138,39 @@ export default familyFields;
 export const FAMILY_ID_IMPORT_FIELD = 'family.id';
 export const RELATION_IMPORT_FIELD = 'person.relation';
 
+// CSV column names also recognized for each field, besides its label, header and field name
+const importFieldAliases = {
+  'family.id': ['familia', 'id familia', 'id da familia', 'codigo familia', 'codigo da familia'],
+  'family.period': ['semestre'],
+  'family.addr_number': ['numero', 'nº', 'no'],
+  'family.addr_compl': ['complemento'],
+  'family.notes': ['obs', 'observacao', 'observacoes'],
+  'person.name': ['nome completo'],
+  'person.phone': ['celular', 'tel', 'fone', 'whatsapp'],
+  'person.birth_date': ['nascimento', 'data nascimento', 'data de nasc'],
+  'person.relation': ['relacao', 'parentesco', 'grau de parentesco']
+};
+
+function importOption(target, field, header) {
+  const value = `${target}.${field}`;
+
+  return {
+    value,
+    target,
+    field,
+    header,
+    label: `${target === 'family' ? 'Família' : 'Membro'} - ${header}`,
+    aliases: importFieldAliases[value] ?? []
+  };
+}
+
 export const importFieldOptions = [
-  { value: FAMILY_ID_IMPORT_FIELD, target: 'family', field: 'id', label: 'Família - Identificador' },
-  ...['year', 'period', 'addr_cep', 'addr_number', 'addr_compl', 'notes'].map(field => ({
-    value: `family.${field}`,
-    target: 'family',
-    field,
-    label: `Família - ${familyFields[field].header}`
-  })),
-  ...['name', 'cpf', 'phone', 'birth_date'].map(field => ({
-    value: `person.${field}`,
-    target: 'person',
-    field,
-    label: `Membro - ${familyFields[field].header}`
-  })),
-  { value: RELATION_IMPORT_FIELD, target: 'person', field: 'relation', label: 'Membro - Relação' }
+  importOption('family', 'id', 'Identificador'),
+  ...['year', 'period', 'addr_cep', 'addr_number', 'addr_compl', 'notes'].map(field =>
+    importOption('family', field, familyFields[field].header)
+  ),
+  ...['name', 'cpf', 'phone', 'birth_date'].map(field =>
+    importOption('person', field, familyFields[field].header)
+  ),
+  importOption('person', 'relation', 'Relação')
 ];
