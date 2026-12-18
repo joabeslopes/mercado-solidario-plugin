@@ -1,7 +1,9 @@
 <script setup>
 import { ref } from 'vue';
 import FamilyInputs from '../../components/FamilyInputs.vue';
-import familyFields, { RELATION_TITULAR } from '../../js/familyFields';
+import familyFields, { RELATION_TITULAR, importFieldOptions } from '../../js/familyFields';
+import CsvImport from '../../components/CsvImport.vue';
+import csvHandler from '../../js/csvHandler';
 import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import Button from 'primevue/button';
@@ -19,6 +21,54 @@ const familyFormFields = [
   familyFields.addr_compl,
   familyFields.notes
 ];
+
+const importVisible = ref(false);
+
+const importing = ref(false);
+
+// Parses the whole CSV with the column mapping chosen in CsvImport and creates
+// each family in turn; one popup at the end lists every result
+async function importCsv({ file, separator, columns }) {
+  let families;
+
+  try {
+    const csv = new csvHandler(separator);
+    const text = await csv.readFile(file);
+    const { rows } = csv.parseWithHeaders(text);
+    families = familiesObj.buildFamiliesFromCsv(rows, columns);
+  } catch (error) {
+    showPopup('Erro', `Não foi possível ler o arquivo: ${error.message}`);
+    return;
+  }
+
+  if (!families.length) {
+    showPopup('Erro', 'Nenhuma família encontrada no arquivo.');
+    return;
+  }
+
+  importing.value = true;
+  const messages = [];
+  let created = 0;
+
+  for (const [index, family] of families.entries()) {
+    const titular = family.persons.find(person => person.relation === RELATION_TITULAR);
+    const label = `Família ${index + 1}${titular?.name ? ` (${titular.name})` : ''}`;
+    const response = await familiesObj.sendFamily(family, family.persons);
+
+    if (response.ok) {
+      created++;
+      messages.push(`${label}: cadastrada.`);
+    } else {
+      messages.push(`${label}: erro - ${response.message}`);
+    }
+  }
+
+  importing.value = false;
+  importVisible.value = false;
+
+  const title = created === families.length ? 'Sucesso' : 'Resultado da importação';
+  showPopup(title, [`${created} de ${families.length} famílias cadastradas.`, '', ...messages].join('\n'));
+}
 
 async function createFamily() {
   // 1. Retrieve synced members from the members CRUD component
@@ -63,7 +113,23 @@ async function createFamily() {
 <template>
   <div class="divPage">
     <div class="divSubpage blackPage borderRound">
-      <h1>Nova família</h1>
+      <div class="titleRow">
+        <h1>Nova família</h1>
+        <Button
+          label="Importar csv"
+          icon="pi pi-file-import"
+          severity="secondary"
+          @click="importVisible = true"
+        />
+      </div>
+
+      <CsvImport
+        v-model:visible="importVisible"
+        :fieldOptions="importFieldOptions"
+        :loading="importing"
+        title="Importar famílias de um CSV"
+        @import="importCsv"
+      />
       
       <p style="margin-bottom: 20px;">
         Preencha os dados da família e adicione membros familiares se houver. Ao final, clique em "Criar".
@@ -88,6 +154,19 @@ async function createFamily() {
 </template>
 
 <style scoped>
+  .titleRow {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .titleRow h1 {
+    color: white;
+  }
+
   .masterActionButton {
     width: 20%;
     margin-top: 10px;

@@ -51,4 +51,79 @@ export default class csvHandler {
   export(headers, rows, fileName = csvHandler.defaultFileName()) {
     return this.download(this.stringify(headers, rows), fileName);
   }
+
+  // Reads a File (from an input) as UTF-8 text, without the BOM
+  async readFile(file) {
+    const text = await file.text();
+    return text.replace(/^\uFEFF/, '');
+  }
+
+  // Splits the text into records of values. Values may be quoted ("a;b"),
+  // with "" as an escaped quote, so separators and line breaks inside quotes
+  // stay in the value. Values are trimmed and blank lines are skipped.
+  parse(text) {
+    if (!this.separator) {
+      throw new Error('O separador não pode ser vazio.');
+    }
+
+    const records = [];
+    let record = [];
+    let value = '';
+    let inQuotes = false;
+
+    const endValue = () => {
+      record.push(value.trim());
+      value = '';
+    };
+
+    const endRecord = () => {
+      endValue();
+      if (record.some(item => item !== '')) {
+        records.push(record);
+      }
+      record = [];
+    };
+
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+
+      if (inQuotes) {
+        if (char === '"' && text[i + 1] === '"') {
+          value += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = false;
+        } else {
+          value += char;
+        }
+      } else if (char === '"') {
+        inQuotes = true;
+      } else if (text.startsWith(this.separator, i)) {
+        endValue();
+        i += this.separator.length - 1;
+      } else if (char === '\r' || char === '\n') {
+        if (char === '\r' && text[i + 1] === '\n') {
+          i++;
+        }
+        endRecord();
+      } else {
+        value += char;
+      }
+    }
+
+    endRecord();
+
+    return records;
+  }
+
+  // First record of the text: the column names
+  parseHeaders(text) {
+    return this.parse(text)[0] ?? [];
+  }
+
+  // { headers, rows }: rows are arrays of values in the headers' order
+  parseWithHeaders(text) {
+    const [headers = [], ...rows] = this.parse(text);
+    return { headers, rows };
+  }
 }

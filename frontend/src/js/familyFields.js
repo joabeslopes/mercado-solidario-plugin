@@ -131,3 +131,26 @@ const familyFields = {
 };
 
 export default familyFields;
+
+// Fields a CSV column can be imported into: `target` says whether the value
+// belongs to the family or to the person of that line. `value` is unique.
+// family.id only groups the lines of the same family; it is not saved.
+export const FAMILY_ID_IMPORT_FIELD = 'family.id';
+export const RELATION_IMPORT_FIELD = 'person.relation';
+
+export const importFieldOptions = [
+  { value: FAMILY_ID_IMPORT_FIELD, target: 'family', field: 'id', label: 'Família - Identificador' },
+  ...['year', 'period', 'addr_cep', 'addr_number', 'addr_compl', 'notes'].map(field => ({
+    value: `family.${field}`,
+    target: 'family',
+    field,
+    label: `Família - ${familyFields[field].header}`
+  })),
+  ...['name', 'cpf', 'phone', 'birth_date'].map(field => ({
+    value: `person.${field}`,
+    target: 'person',
+    field,
+    label: `Membro - ${familyFields[field].header}`
+  })),
+  { value: RELATION_IMPORT_FIELD, target: 'person', field: 'relation', label: 'Membro - Relação' }
+];

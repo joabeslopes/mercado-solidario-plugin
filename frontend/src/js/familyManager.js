@@ -1,6 +1,15 @@
 import { ref } from 'vue';
 import { get, post, put, del, buildQueryString } from './myApiClient';
-import { RELATION_DEFAULT } from './familyFields';
+import {
+  RELATION_DEFAULT,
+  RELATION_TITULAR,
+  titularRelationOption,
+  relationOptions,
+  importFieldOptions,
+  FAMILY_ID_IMPORT_FIELD,
+  RELATION_IMPORT_FIELD,
+  normalizePeriod
+} from './familyFields';
 
 // API helper: never shows popups. Every request method returns the myApiClient
 // response { ok, status, message, data }; the component decides what to show.
@@ -152,6 +161,143 @@ class familyManager {
 
   removeMember(familyId, personId) {
     return del(`/family/${familyId}/person/${personId}`);
+  }
+
+  // CSV import
+
+  // Lowercase without accents, to compare user text with option values/labels
+  normalizeText(text) {
+    return String(text ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  // Relation typed in the CSV (value or label, e.g. "Mãe" or "mae") to its
+  // option value; '' when empty, RELATION_DEFAULT when not recognized
+  normalizeRelation(relation) {
+    const text = this.normalizeText(relation);
+    if (!text) {
+      return '';
+    }
+
+    const option = [titularRelationOption, ...relationOptions].find(item =>
+      this.normalizeText(item.value) === text || this.normalizeText(item.label) === text
+    );
+    return option ? option.value : RELATION_DEFAULT;
+  }
+
+  newImportedFamily() {
+    const { year, period } = this.getEmptyFamily();
+
+    return {
+      id: '',
+      year,
+      period,
+      addr_cep: '',
+      addr_number: '',
+      addr_compl: '',
+      notes: '',
+      persons: []
+    };
+  }
+
+  // rows: CSV records (arrays of values) without the header line.
+  // columns: [{ index, field }] from CsvImport, field being an importFieldOptions
+  // value or null when the column is ignored.
+  // Lines are grouped into families by the family id column; without it, a
+  // titular line starts a new family and the following lines are its members;
+  // without the relation column either, each line is a family with its titular.
+  buildFamiliesFromCsv(rows, columns) {
+    const mapped = columns
+      .filter(column => column.field)
+      .map(column => ({
+        index: column.index,
+        option: importFieldOptions.find(option => option.value === column.field)
+      }))
+      .filter(column => column.option);
+
+    const hasFamilyId = mapped.some(column => column.option.value === FAMILY_ID_IMPORT_FIELD);
+    const hasRelation = mapped.some(column => column.option.value === RELATION_IMPORT_FIELD);
+
+    const families = [];
+    const familiesById = new Map();
+    let current = null;
+
+    for (const row of rows) {
+      const familyData = {};
+      const person = {};
+
+      for (const { index, option } of mapped) {
+        const value = row[index] ?? '';
+        if (option.target === 'family') {
+          familyData[option.field] = value;
+        } else {
+          person[option.field] = value;
+        }
+      }
+
+      if ('year' in familyData && familyData.year !== '' && !isNaN(familyData.year)) {
+        familyData.year = Number(familyData.year);
+      }
+      if ('period' in familyData) {
+        familyData.period = normalizePeriod(familyData.period);
+      }
+      person.relation = this.normalizeRelation(person.relation);
+
+      // Pick the family this line belongs to
+      let family;
+      if (hasFamilyId) {
+        const key = familyData.id;
+        family = key ? familiesById.get(key) : null;
+        if (!family) {
+          family = this.newImportedFamily();
+          if (key) {
+            familiesById.set(key, family);
+          }
+          families.push(family);
+        }
+      } else if (hasRelation && current && person.relation !== RELATION_TITULAR) {
+        family = current;
+      } else {
+        family = this.newImportedFamily();
+        families.push(family);
+      }
+      current = family;
+
+      // Family values: the first non-empty value of each field wins
+      family.importedFields ??= new Set();
+      for (const [field, value] of Object.entries(familyData)) {
+        if (value !== '' && !family.importedFields.has(field)) {
+          family[field] = value;
+          family.importedFields.add(field);
+        }
+      }
+
+      // Lines with only family values add no person
+      const hasPersonData = ['name', 'cpf', 'phone', 'birth_date'].some(field => person[field]);
+      if (!hasPersonData) {
+        continue;
+      }
+
+      // Without a relation, the first person of the family is the titular
+      if (!person.relation) {
+        person.relation = family.persons.length ? RELATION_DEFAULT : RELATION_TITULAR;
+      }
+
+      family.persons.push({
+        name: person.name ?? '',
+        cpf: person.cpf ?? '',
+        phone: person.phone ?? '',
+        birth_date: person.birth_date ?? '',
+        relation: person.relation
+      });
+    }
+
+    families.forEach(family => delete family.importedFields);
+
+    return families;
   }
 };
 
