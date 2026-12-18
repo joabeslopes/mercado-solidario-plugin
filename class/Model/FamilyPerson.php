@@ -27,6 +27,7 @@ class FamilyPerson extends Base\Model {
         'filha(o)',
         'neta(o)',
         'prima(o)',
+        'conjuge',
         self::RELATION_DEFAULT
     ];
 

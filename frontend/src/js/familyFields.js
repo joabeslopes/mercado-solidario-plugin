@@ -39,6 +39,7 @@ export const relationOptions = [
   { value: 'filha(o)', label: 'Filha(o)' },
   { value: 'neta(o)', label: 'Neta(o)' },
   { value: 'prima(o)', label: 'Prima(o)' },
+  { value: 'conjuge', label: 'Cônjuge' },
   { value: RELATION_DEFAULT, label: 'Outros' }
 ];
 
