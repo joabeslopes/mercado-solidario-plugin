@@ -17,17 +17,23 @@ class Reports extends Base\Model {
             return $this->get_categories();
         }
 
+        if ($action === 'users') {
+            return $this->get_users();
+        }
+
         $type = $request->get_param('type');
         $start_date = $request->get_param('start_date');
         $end_date = $request->get_param('end_date');
         $product_id = $request->get_param('product_id');
         $category_id = $request->get_param('category_id');
+        $user = sanitize_user((string) $request->get_param('user'));
+        $supplier_id = absint($request->get_param('supplier_id'));
 
         if ($type === 'checkin') {
-            $data = $this->get_checkin_report($start_date, $end_date, $product_id, $category_id);
+            $data = $this->get_checkin_report($start_date, $end_date, $product_id, $category_id, $user, $supplier_id);
             return $this->success_response($data);
         } elseif ($type === 'checkout') {
-            $data = $this->get_checkout_report($start_date, $end_date, $product_id, $category_id);
+            $data = $this->get_checkout_report($start_date, $end_date, $product_id, $category_id, $user);
             return $this->success_response($data);
         }
 
@@ -52,7 +58,29 @@ class Reports extends Base\Model {
         return $this->success_response($categories);
     }
 
-    private function get_checkin_report($start_date, $end_date, $product_id, $category_id): array {
+    // Users that can create checkins or checkouts, identified by user_login,
+    // which is what checkins store in 'created_by' and checkouts in the order note
+    private function get_users(): WP_REST_Response {
+        $wp_users = get_users([
+            'capability__in' => [
+                \Mercado_Solidario\Security\CapabilitiesManager::$checkin,
+                \Mercado_Solidario\Security\CapabilitiesManager::$checkout,
+            ],
+            'orderby' => 'display_name',
+            'order' => 'ASC',
+        ]);
+
+        $users = [];
+        foreach ($wp_users as $wp_user) {
+            $users[] = [
+                'login' => $wp_user->user_login,
+                'name' => $wp_user->display_name,
+            ];
+        }
+        return $this->success_response($users);
+    }
+
+    private function get_checkin_report($start_date, $end_date, $product_id, $category_id, string $user = '', int $supplier_id = 0): array {
         if (empty($start_date)) {
             return [];
         }
@@ -70,6 +98,23 @@ class Reports extends Base\Model {
             'before' => $end . ' 23:59:59',
             'inclusive' => true
         ]];
+
+        $meta_query = [];
+        if ($user !== '') {
+            $meta_query[] = [
+                'key' => 'created_by',
+                'value' => $user,
+            ];
+        }
+        if ($supplier_id > 0) {
+            $meta_query[] = [
+                'key' => 'supplier_id',
+                'value' => $supplier_id,
+            ];
+        }
+        if (!empty($meta_query)) {
+            $args['meta_query'] = $meta_query;
+        }
 
         $posts = get_posts($args);
         $aggregated = [];
@@ -133,7 +178,7 @@ class Reports extends Base\Model {
         return $aggregated;
     }
 
-    private function get_checkout_report($start_date, $end_date, $product_id, $category_id): array {
+    private function get_checkout_report($start_date, $end_date, $product_id, $category_id, string $user = ''): array {
         if (empty($start_date)) {
             return [];
         }
@@ -152,6 +197,10 @@ class Reports extends Base\Model {
         $aggregated = [];
 
         foreach ($orders as $order) {
+            if ($user !== '' && !$this->order_created_by($order->get_id(), $user)) {
+                continue;
+            }
+
             foreach ($order->get_items() as $item) {
                 $product = $item->get_product();
                 if (!$product) {
@@ -199,6 +248,17 @@ class Reports extends Base\Model {
         });
 
         return $aggregated;
+    }
+
+    // Checkouts record their creator only in the order note 'Criado por <user_login>'
+    private function order_created_by(int $order_id, string $user): bool {
+        $notes = wc_get_order_notes(['order_id' => $order_id]);
+        foreach ($notes as $note) {
+            if ($note->content === 'Criado por ' . $user) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

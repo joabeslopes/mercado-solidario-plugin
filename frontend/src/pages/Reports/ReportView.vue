@@ -1,7 +1,8 @@
 <script setup>
 import { ref, onMounted, watch, computed } from 'vue';
-import { get } from '../../js/myApiClient';
+import { get, buildQueryString } from '../../js/myApiClient';
 import stockManager from '../../js/stockManager';
+import supplierManager from '../../js/supplierManager';
 import showPopup from '../../js/myPopup';
 import Loading from '../../components/Loading.vue';
 
@@ -21,8 +22,19 @@ const filterStartDate = ref('');
 const filterEndDate = ref('');
 const filterProductId = ref('');
 const filterCategoryId = ref('');
+const filterUser = ref('');
+const filterSupplierId = ref('');
+
+const isCheckin = computed(() => props.type === 'checkin');
+
+const supplierObj = new supplierManager();
+const supplierOptions = computed(() =>
+  Object.values(supplierObj.allSuppliers.value)
+    .sort((a, b) => a.name.localeCompare(b.name))
+);
 
 const categories = ref([]);
+const users = ref([]);
 const reportData = ref([]);
 const loading = ref(false);
 
@@ -45,24 +57,27 @@ async function loadCategories() {
   }
 }
 
+async function loadUsers() {
+  const response = await get('/reports?action=users');
+  if (response.ok) {
+    users.value = response.data;
+  }
+}
+
 async function fetchReport() {
   loading.value = true;
-  let url = `/reports?type=${props.type}`;
-  
-  if (filterStartDate.value) {
-    url += `&start_date=${filterStartDate.value}`;
-  }
-  if (filterEndDate.value) {
-    url += `&end_date=${filterEndDate.value}`;
-  }
-  if (filterProductId.value) {
-    url += `&product_id=${filterProductId.value}`;
-  }
-  if (filterCategoryId.value) {
-    url += `&category_id=${filterCategoryId.value}`;
-  }
+  // buildQueryString drops the empty filters, so only filled ones reach the backend
+  const query = buildQueryString({
+    type: props.type,
+    start_date: filterStartDate.value,
+    end_date: filterEndDate.value,
+    product_id: filterProductId.value,
+    category_id: filterCategoryId.value,
+    user: filterUser.value,
+    supplier_id: isCheckin.value ? filterSupplierId.value : ''
+  });
 
-  const response = await get(url);
+  const response = await get(`/reports?${query}`);
   if (response.ok) {
     reportData.value = response.data;
   } else {
@@ -76,10 +91,13 @@ function clearFilters() {
   filterEndDate.value = '';
   filterProductId.value = '';
   filterCategoryId.value = '';
+  filterUser.value = '';
+  filterSupplierId.value = '';
 }
 
 onMounted(() => {
   loadCategories();
+  loadUsers();
 });
 
 </script>
@@ -91,34 +109,56 @@ onMounted(() => {
       <h3>Filtros de Relatório</h3>
       
       <div class="filter-row">
-        <div class="div-filter-group">
-          <label>Período Inicial</label>
-          <input type="date" v-model="filterStartDate" />
-        </div>
+        <div class="filter-fields">
+          <div class="div-filter-group">
+            <label>Período Inicial</label>
+            <input type="date" v-model="filterStartDate" />
+          </div>
 
-        <div class="div-filter-group">
-          <label>Período Final</label>
-          <input type="date" v-model="filterEndDate" />
-        </div>
+          <div class="div-filter-group">
+            <label>Período Final</label>
+            <input type="date" v-model="filterEndDate" />
+          </div>
 
-        <div class="div-filter-group">
-          <label>Produto</label>
-          <select v-model="filterProductId">
-            <option value="">Todos os produtos</option>
-            <option v-for="prod in productOptions" :key="prod.id" :value="prod.id">
-              {{ prod.name }}
-            </option>
-          </select>
-        </div>
+          <div class="div-filter-group">
+            <label>Produto</label>
+            <select v-model="filterProductId">
+              <option value="">Todos os produtos</option>
+              <option v-for="prod in productOptions" :key="prod.id" :value="prod.id">
+                {{ prod.name }}
+              </option>
+            </select>
+          </div>
 
-        <div class="div-filter-group">
-          <label>Categoria</label>
-          <select v-model="filterCategoryId">
-            <option value="">Todas as categorias</option>
-            <option v-for="cat in categories" :key="cat.id" :value="cat.id">
-              {{ cat.name }}
-            </option>
-          </select>
+          <div class="div-filter-group">
+            <label>Categoria</label>
+            <select v-model="filterCategoryId">
+              <option value="">Todas as categorias</option>
+              <option v-for="cat in categories" :key="cat.id" :value="cat.id">
+                {{ cat.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="div-filter-group">
+            <label>Usuário</label>
+            <select v-model="filterUser">
+              <option value="">Todos os usuários</option>
+              <option v-for="user in users" :key="user.login" :value="user.login">
+                {{ user.name }} ({{ user.login }})
+              </option>
+            </select>
+          </div>
+
+          <div v-if="isCheckin" class="div-filter-group">
+            <label>Fornecedor</label>
+            <select v-model="filterSupplierId">
+              <option value="">Todos os fornecedores</option>
+              <option v-for="supplier in supplierOptions" :key="supplier.id" :value="supplier.id">
+                {{ supplier.name }}
+              </option>
+            </select>
+          </div>
         </div>
 
         <div class="filter-actions">
@@ -183,9 +223,16 @@ onMounted(() => {
 
 .filter-row {
   display: flex;
-  flex-flow: row wrap;
+  flex-direction: column;
   gap: 15px;
-  align-items: flex-end;
+  width: 100%;
+}
+
+.filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 15px;
+  align-items: end;
   width: 100%;
 }
 
@@ -195,8 +242,7 @@ onMounted(() => {
 }
 
 .div-filter-group {
-  flex: 1;
-  min-width: 180px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -214,6 +260,7 @@ onMounted(() => {
   background: transparent;
   color: #ffffff;
   width: 100%;
+  max-width: 100%; /* overrides the WordPress admin select max-width */
   box-sizing: border-box;
   height: 38px;
   text-align: center;
@@ -231,8 +278,8 @@ input:focus, select:focus {
 
 .filter-actions {
   display: flex;
+  justify-content: center;
   gap: 10px;
-  align-items: flex-end;
 }
 
 .btn-action {
@@ -291,9 +338,8 @@ input:focus, select:focus {
     max-width: 100%;
   }
 
-  .filter-row {
-    flex-direction: column;
-    align-items: stretch;
+  .filter-fields {
+    grid-template-columns: 1fr;
   }
   .div-filter-group {
     width: 100%;
