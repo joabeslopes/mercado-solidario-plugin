@@ -136,6 +136,8 @@ export default familyFields;
 // Fields a CSV column can be imported into: `target` says whether the value
 // belongs to the family or to the person of that line. `value` is unique.
 // family.id only groups the lines of the same family; it is not saved.
+// entity.* is the entity of the person of that line, added after the family is
+// created when both the entity name and the status are filled.
 export const FAMILY_ID_IMPORT_FIELD = 'family.id';
 export const RELATION_IMPORT_FIELD = 'person.relation';
 
@@ -149,10 +151,18 @@ const importFieldAliases = {
   'person.name': ['nome completo'],
   'person.phone': ['celular', 'tel', 'fone', 'whatsapp'],
   'person.birth_date': ['nascimento', 'data nascimento', 'data de nasc'],
-  'person.relation': ['relacao', 'parentesco', 'grau de parentesco']
+  'person.relation': ['relacao', 'parentesco', 'grau de parentesco'],
+  'entity.name': ['nome entidade', 'nome da entidade'],
+  'entity.status': ['status entidade', 'status da entidade', 'status na entidade']
 };
 
-function importOption(target, field, header) {
+const importTargetLabels = {
+  family: 'Família',
+  person: 'Membro',
+  entity: 'Entidade'
+};
+
+function importOption(target, field, header, label = header) {
   const value = `${target}.${field}`;
 
   return {
@@ -160,7 +170,7 @@ function importOption(target, field, header) {
     target,
     field,
     header,
-    label: `${target === 'family' ? 'Família' : 'Membro'} - ${header}`,
+    label: `${importTargetLabels[target]} - ${label}`,
     aliases: importFieldAliases[value] ?? []
   };
 }
@@ -173,5 +183,7 @@ export const importFieldOptions = [
   ...['name', 'cpf', 'phone', 'birth_date'].map(field =>
     importOption('person', field, familyFields[field].header)
   ),
-  importOption('person', 'relation', 'Relação')
+  importOption('person', 'relation', 'Relação'),
+  importOption('entity', 'name', 'Entidade', 'Nome'),
+  importOption('entity', 'status', 'Status')
 ];

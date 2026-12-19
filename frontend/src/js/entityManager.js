@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { get, post, put, del, buildQueryString } from './myApiClient';
 import familiesObj from './familyManager';
+import csvHandler from './csvHandler';
 
 // API helper: never shows popups. Every request method returns the myApiClient
 // response { ok, status, message, data }; the component decides what to show.
@@ -128,6 +129,65 @@ class entityManager {
     }
 
     return response;
+  }
+
+  // CSV import: links the members of a created family to the entity of their
+  // CSV line. persons: the imported persons ({ name, cpf, entity: { name, status } | null });
+  // entities: the entities from getEntities. Members are found by CPF, or by
+  // name when the line has no CPF. Returns one { name, ok, message } per person with an entity.
+  async addImportedEntities(familyId, persons, entities) {
+    const withEntity = persons.filter(person => person.entity);
+    if (!withEntity.length) {
+      return [];
+    }
+
+    const membersResponse = await familiesObj.getMembers(familyId);
+    if (!membersResponse.ok) {
+      return withEntity.map(person => ({
+        name: person.name,
+        ok: false,
+        message: `não foi possível carregar os membros: ${membersResponse.message}`
+      }));
+    }
+
+    const members = membersResponse.data ?? [];
+    const cpfKey = cpf => String(cpf ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const results = [];
+
+    for (const person of withEntity) {
+      const { name: entityName, status: rawStatus } = person.entity;
+      const fail = message => results.push({ name: person.name, ok: false, message });
+
+      const entity = csvHandler.findOption(entityName, entities, ['name']);
+      if (!entity) {
+        fail(`entidade "${entityName}" não encontrada`);
+        continue;
+      }
+
+      const status = familiesObj.normalizeEntityStatus(rawStatus);
+      if (!status) {
+        fail(`status "${rawStatus}" inválido`);
+        continue;
+      }
+
+      const cpf = cpfKey(person.cpf);
+      const member = cpf
+        ? members.find(item => cpfKey(item.cpf) === cpf)
+        : members.find(item => csvHandler.normalizeText(item.name) === csvHandler.normalizeText(person.name));
+      if (!member) {
+        fail('membro não encontrado na família cadastrada');
+        continue;
+      }
+
+      const response = await this.addPersonEntity(member.person_id, entity.id, status);
+      results.push({
+        name: person.name,
+        ok: response.ok,
+        message: response.ok ? `vinculado à entidade ${entity.name}` : response.message
+      });
+    }
+
+    return results;
   }
 
   // Entity person presence logs (/entity/:entityId/log)

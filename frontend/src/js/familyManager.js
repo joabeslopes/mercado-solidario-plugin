@@ -6,6 +6,7 @@ import {
   RELATION_TITULAR,
   titularRelationOption,
   relationOptions,
+  entityPersonStatusOptions,
   importFieldOptions,
   FAMILY_ID_IMPORT_FIELD,
   RELATION_IMPORT_FIELD,
@@ -177,6 +178,13 @@ class familyManager {
     return option ? option.value : RELATION_DEFAULT;
   }
 
+  // Entity status typed in the CSV (value or label, e.g. "Concluído") to its
+  // option value; null when not recognized
+  normalizeEntityStatus(status) {
+    const option = csvHandler.findOption(status, entityPersonStatusOptions);
+    return option ? option.value : null;
+  }
+
   newImportedFamily() {
     const { year, period } = this.getEmptyFamily();
 
@@ -217,11 +225,14 @@ class familyManager {
     for (const row of rows) {
       const familyData = {};
       const person = {};
+      const entity = {};
 
       for (const { index, option } of mapped) {
         const value = row[index] ?? '';
         if (option.target === 'family') {
           familyData[option.field] = value;
+        } else if (option.target === 'entity') {
+          entity[option.field] = value;
         } else {
           person[option.field] = value;
         }
@@ -280,7 +291,9 @@ class familyManager {
         cpf: person.cpf ?? '',
         phone: person.phone ?? '',
         birth_date: person.birth_date ?? '',
-        relation: person.relation
+        relation: person.relation,
+        // Only one entity per member, and only when both columns are filled
+        entity: entity.name && entity.status ? { name: entity.name, status: entity.status } : null
       });
     }
 

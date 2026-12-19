@@ -6,6 +6,7 @@ import CsvImport from '../../components/CsvImport.vue';
 import csvHandler from '../../js/csvHandler';
 import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
+import entityObj from '../../js/entityManager';
 import Button from 'primevue/button';
 import showPopup from '../../js/myPopup';
 
@@ -50,6 +51,10 @@ async function importCsv({ file, separator, columns }) {
   const messages = [];
   let created = 0;
 
+  // Entities are loaded once, only when some member has one in the CSV
+  const hasEntities = families.some(family => family.persons.some(person => person.entity));
+  const entities = hasEntities ? (await entityObj.getEntities()).data : [];
+
   for (const [index, family] of families.entries()) {
     const titular = family.persons.find(person => person.relation === RELATION_TITULAR);
     const label = `Família ${index + 1}${titular?.name ? ` (${titular.name})` : ''}`;
@@ -58,6 +63,11 @@ async function importCsv({ file, separator, columns }) {
     if (response.ok) {
       created++;
       messages.push(`${label}: cadastrada.`);
+
+      const entityResults = await entityObj.addImportedEntities(response.data.id, family.persons, entities);
+      for (const result of entityResults) {
+        messages.push(`  ${result.name}: ${result.ok ? '' : 'erro na entidade - '}${result.message}`);
+      }
     } else {
       messages.push(`${label}: erro - ${response.message}`);
     }
