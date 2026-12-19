@@ -24,7 +24,7 @@ function handleInput(evt){
 <style scoped>
 
 input:focus{
-  outline: 5px solid yellow;
+  outline: 5px solid var(--ms-selected-color);
 }
 
 </style>

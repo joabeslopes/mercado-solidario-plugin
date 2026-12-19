@@ -31,7 +31,7 @@ const props = defineProps({
 }
 
 .selected{
-  outline: 5px solid yellow;
+  outline: 5px solid var(--ms-selected-color);
 }
 
 </style>

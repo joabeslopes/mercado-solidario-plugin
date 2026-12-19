@@ -1,3 +1,7 @@
+:root {
+    --ms-selected-color: yellow;
+}
+
 .divPage {
     display: flex;
     gap: 20px;
