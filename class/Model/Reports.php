@@ -162,17 +162,18 @@ class Reports extends Base\Model {
 
                 if (!isset($aggregated[$sku])) {
                     $aggregated[$sku] = [
-                        'name' => $name,
                         'sku' => $sku,
-                        'quantity' => 0
+                        'name' => $name,
+                        'quantity_sum' => 0,
+                        'stock_quantity' => $prod_id ? $this->get_stock_quantity(wc_get_product($prod_id)) : 0
                     ];
                 }
-                $aggregated[$sku]['quantity'] += $quantity;
+                $aggregated[$sku]['quantity_sum'] += $quantity;
             }
         }
 
         usort($aggregated, function($a, $b) {
-            return $b['quantity'] <=> $a['quantity'];
+            return $b['quantity_sum'] <=> $a['quantity_sum'];
         });
 
         return $aggregated;
@@ -234,20 +235,29 @@ class Reports extends Base\Model {
 
                 if (!isset($aggregated[$sku])) {
                     $aggregated[$sku] = [
-                        'name' => $name,
                         'sku' => $sku,
-                        'quantity' => 0
+                        'name' => $name,
+                        'quantity_sum' => 0,
+                        'stock_quantity' => $this->get_stock_quantity($product)
                     ];
                 }
-                $aggregated[$sku]['quantity'] += $quantity;
+                $aggregated[$sku]['quantity_sum'] += $quantity;
             }
         }
 
         usort($aggregated, function($a, $b) {
-            return $b['quantity'] <=> $a['quantity'];
+            return $b['quantity_sum'] <=> $a['quantity_sum'];
         });
 
         return $aggregated;
+    }
+
+    // Current stock of the product, 0 when it does not exist or does not manage stock
+    private function get_stock_quantity($product): int {
+        if (!$product) {
+            return 0;
+        }
+        return (int) $product->get_stock_quantity();
     }
 
     // Checkouts record their creator only in the order note 'Criado por <user_login>'

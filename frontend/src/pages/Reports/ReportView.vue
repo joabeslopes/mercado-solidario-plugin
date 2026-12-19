@@ -174,23 +174,25 @@ onMounted(() => {
       </div>
 
       <div v-else>
-        <h3>Resultado (Ordenado por Quantidade)</h3>
+        <h3>Resultado (ordenado por soma de quantidade)</h3>
         <table class="report-table">
           <thead>
             <tr>
-              <th>Nome</th>
               <th>SKU</th>
+              <th>Nome</th>
               <th>Soma de Quantidade</th>
+              <th>Estoque atual</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="row in reportData" :key="row.sku">
-              <td>{{ row.name }}</td>
               <td>{{ row.sku }}</td>
-              <td>{{ row.quantity }}</td>
+              <td>{{ row.name }}</td>
+              <td>{{ row.quantity_sum }}</td>
+              <td>{{ row.stock_quantity }}</td>
             </tr>
             <tr v-if="reportData.length === 0">
-              <td colspan="3" style="text-align: center; color: #aaa;">
+              <td colspan="4" style="text-align: center; color: #aaa;">
                 Nenhum dado encontrado para o filtro selecionado.
               </td>
             </tr>
