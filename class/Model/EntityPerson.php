@@ -71,7 +71,7 @@ class EntityPerson extends Base\Model {
     }
 
     public function set_notes($notes): void {
-        $this->notes = sanitize_text_field($notes ?? '');
+        $this->notes = sanitize_textarea_field($notes ?? '');
     }
 
     public function fill_from_array(array $data): void {
