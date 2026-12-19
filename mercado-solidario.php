@@ -6,10 +6,10 @@ Text Domain: mercado-solidario
 Requires Plugins: woocommerce
 Description: Mercado solidario
 Author: Joabe Lopes
-Version: 1.8
+Version: 1.9
 Author URI: https://sitejoabe.mooo.com
 Requires at least:    6.0
-Tested up to:         6.9
+Tested up to:         7.2
 Requires PHP:         8.0
 License: GPL2
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
