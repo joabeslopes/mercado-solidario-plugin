@@ -10,12 +10,14 @@ class CapabilitiesManager {
     public string $role_checkin = 'ms_checkin';
     public string $role_checkout = 'ms_checkout';
     public string $role_family = 'ms_family';
+    public string $role_family_read = 'ms_family_read';
     public string $role_admin = 'ms_admin';
 
     // Capabilities
     public static string $checkin = 'ms_checkin';
     public static string $checkout = 'ms_checkout';
     public static string $family = 'ms_family';
+    public static string $family_read = 'ms_family_read';
     public static string $default = 'ms_default';
     public static string $stock = 'ms_stock';
     public static string $supplier = 'ms_supplier';
@@ -24,6 +26,10 @@ class CapabilitiesManager {
     public static string $entityperson = 'ms_entity_person';
     public static string $entitypersonlog = 'ms_entity_person_log';
     public static string $familyperson = 'ms_family_person';
+
+    // Slugs from older versions, removed on activation and deactivation
+    public array $legacy_roles = ['ms_families'];
+    public array $legacy_caps = ['ms_families'];
 
     public array $caps = [];
 
@@ -53,16 +59,22 @@ class CapabilitiesManager {
             'family' => [
                 self::$default,
                 self::$family,
+                self::$family_read,
                 self::$entity,
                 self::$entityperson,
                 self::$entitypersonlog,
                 self::$familyperson
+            ],
+            'family_read' => [
+                self::$default,
+                self::$family_read
             ],
             'admin' => [
                 self::$default,
                 self::$checkin,
                 self::$checkout,
                 self::$family,
+                self::$family_read,
                 self::$stock,
                 self::$supplier,
                 self::$reports,
@@ -87,6 +99,7 @@ class CapabilitiesManager {
 
     public function addCustomRoles(): void
     {
+        $this->removeLegacyRoles();
 
         $editor = get_role('editor');
         $shop_manager = get_role('shop_manager');
@@ -112,11 +125,25 @@ class CapabilitiesManager {
 
         add_role(
             $this->role_family,
-            'Mercado Solidario Famílias',
+            'Mercado Solidario Famílias Gerência',
             array_fill_keys(
                 $this->caps['family'],
                 true
             ) + $this->caps['wordpress']
+        );
+
+        // Read-only role: only edit_posts from the WordPress capabilities,
+        // so WooCommerce lets it into wp-admin and shows the admin bar.
+        add_role(
+            $this->role_family_read,
+            'Mercado Solidario Famílias Leitura',
+            array_fill_keys(
+                $this->caps['family_read'],
+                true
+            ) + [
+                'read' => true,
+                'edit_posts' => true
+            ]
         );
 
         add_role(
@@ -138,10 +165,12 @@ class CapabilitiesManager {
 
     public function removeCustomRoles(): void
     {
+        $this->removeLegacyRoles();
 
         remove_role( $this->role_checkin );
         remove_role( $this->role_checkout );
         remove_role( $this->role_family );
+        remove_role( $this->role_family_read );
         remove_role( $this->role_admin );
 
         $wp_adm_role = get_role('administrator');
@@ -150,6 +179,41 @@ class CapabilitiesManager {
             $wp_adm_role->remove_cap($cap);
         };
 
+    }
+
+    private function removeLegacyRoles(): void
+    {
+        foreach ($this->legacy_roles as $role){
+            remove_role( $role );
+        };
+
+        $wp_adm_role = get_role('administrator');
+
+        foreach ($this->legacy_caps as $cap){
+            $wp_adm_role->remove_cap($cap);
+        };
+    }
+
+    /**
+     * Maps every primitive capability of a post type to one plugin capability,
+     * so only roles holding it can see and manage the post type in wp-admin.
+     */
+    public static function post_type_capabilities(string $capability, array $overrides = []): array
+    {
+        return $overrides + [
+            'edit_posts'             => $capability,
+            'edit_others_posts'      => $capability,
+            'edit_published_posts'   => $capability,
+            'edit_private_posts'     => $capability,
+            'publish_posts'          => $capability,
+            'read_private_posts'     => $capability,
+            'delete_posts'           => $capability,
+            'delete_others_posts'    => $capability,
+            'delete_published_posts' => $capability,
+            'delete_private_posts'   => $capability,
+            'create_posts'           => $capability,
+            'read'                   => 'read',
+        ];
     }
 
     public static function getFromClass(object|string $class): string

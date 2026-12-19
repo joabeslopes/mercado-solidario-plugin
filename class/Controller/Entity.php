@@ -2,6 +2,7 @@
 
 namespace Mercado_Solidario\Controller;
 use Mercado_Solidario\Model;
+use Mercado_Solidario\Security\CapabilitiesManager;
 use Mercado_Solidario\Base;
 
 // don't call the file directly
@@ -14,6 +15,7 @@ class Entity extends Base\Controller{
     public function __construct(){
 
         $this->model = new Model\Entity();
+        $this->read_capability = CapabilitiesManager::$family_read;
         add_action('init', [$this, 'load_post_type']);
         $item_route = '/entity/(?P<id>\d+)';
 

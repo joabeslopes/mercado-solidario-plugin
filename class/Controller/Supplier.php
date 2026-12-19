@@ -3,6 +3,7 @@
 namespace Mercado_Solidario\Controller;
 use Mercado_Solidario\Model;
 use Mercado_Solidario\Base;
+use Mercado_Solidario\Security\CapabilitiesManager;
 use Mercado_Solidario\Pages;
 
 // don't call the file directly
@@ -26,6 +27,10 @@ class Supplier extends Base\Controller{
             'show_ui' => true,
             'supports' => ['title', 'custom-fields'],
             'show_in_menu' => Pages\Main_Page::$menu_slug,
+            'capabilities' => CapabilitiesManager::post_type_capabilities(
+                CapabilitiesManager::$supplier
+            ),
+            'map_meta_cap' => true,
             'labels' => [
                 'name' => 'Fornecedores'
             ]

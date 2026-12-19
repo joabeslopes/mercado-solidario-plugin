@@ -4,6 +4,7 @@ namespace Mercado_Solidario\Controller;
 use Mercado_Solidario\Model;
 use Mercado_Solidario\Pages;
 use Mercado_Solidario\Base;
+use Mercado_Solidario\Security\CapabilitiesManager;
 
 // don't call the file directly
 defined( 'ABSPATH' ) || die;
@@ -25,9 +26,10 @@ class Checkin extends Base\Controller{
             'show_ui' => true,
             'supports' => ['title'],
             'show_in_menu' => Pages\Main_Page::$menu_slug,
-            'capabilities' => [
-                'create_posts' => 'do_not_allow'
-            ],
+            'capabilities' => CapabilitiesManager::post_type_capabilities(
+                CapabilitiesManager::$checkin,
+                ['create_posts' => 'do_not_allow']
+            ),
             'map_meta_cap' => true,
             'labels' => [
                 'name' => 'Histórico de entradas'

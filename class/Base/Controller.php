@@ -12,7 +12,18 @@ class Controller {
     public static string $post_type;
     public object $model;
 
-    public function get_permission(){
+    // Optional capability that grants only GET requests on this controller
+    public ?string $read_capability = null;
+
+    public function get_permission(\WP_REST_Request $request){
+        if (
+            $this->read_capability !== null
+            && $request->get_method() === 'GET'
+            && current_user_can( $this->read_capability )
+        ) {
+            return true;
+        };
+
         return current_user_can( CapabilitiesManager::getFromClass($this) );
     }
 

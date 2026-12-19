@@ -14,7 +14,9 @@ class Subpage {
     public string $menu_slug;
 
     public function __construct() {
-        $this->capability = CapabilitiesManager::getFromClass($this);
+        if (!isset($this->capability)) {
+            $this->capability = CapabilitiesManager::getFromClass($this);
+        };
 
         $this->create_subpage();
     }

@@ -19,6 +19,7 @@ class Main_Page {
 
         add_action('admin_menu',[$this,'create_page']);
         add_action('admin_menu',[$this,'hide_page'], 999);
+        add_action('admin_menu',[$this,'remove_parent_submenu'], 999);
     }
 
     public function create_page() {
@@ -46,6 +47,12 @@ class Main_Page {
         if (!current_user_can(self::$capability)) {
             remove_menu_page(self::$menu_slug);
         };
+    }
+
+    // add_submenu_page() copies the parent menu as the first submenu item,
+    // but the parent has no page of its own, so that item leads nowhere.
+    public function remove_parent_submenu(){
+        remove_submenu_page(self::$menu_slug, self::$menu_slug);
     }
 
     public function print_settings(){
