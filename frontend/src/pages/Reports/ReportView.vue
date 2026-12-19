@@ -3,6 +3,7 @@ import { ref, onMounted, watch, computed } from 'vue';
 import { get, buildQueryString } from '../../js/myApiClient';
 import stockManager from '../../js/stockManager';
 import supplierManager from '../../js/supplierManager';
+import SupplierSelect from '../../components/SupplierSelect.vue';
 import showPopup from '../../js/myPopup';
 import Loading from '../../components/Loading.vue';
 
@@ -28,10 +29,6 @@ const filterSupplierId = ref('');
 const isCheckin = computed(() => props.type === 'checkin');
 
 const supplierObj = new supplierManager();
-const supplierOptions = computed(() =>
-  Object.values(supplierObj.allSuppliers.value)
-    .sort((a, b) => a.name.localeCompare(b.name))
-);
 
 const categories = ref([]);
 const users = ref([]);
@@ -150,15 +147,12 @@ onMounted(() => {
             </select>
           </div>
 
-          <div v-if="isCheckin" class="div-filter-group">
-            <label>Fornecedor</label>
-            <select v-model="filterSupplierId">
-              <option value="">Todos os fornecedores</option>
-              <option v-for="supplier in supplierOptions" :key="supplier.id" :value="supplier.id">
-                {{ supplier.name }}
-              </option>
-            </select>
-          </div>
+          <SupplierSelect
+            v-if="isCheckin"
+            v-model="filterSupplierId"
+            :supplierObj="supplierObj"
+            placeholder="Todos os fornecedores"
+          />
         </div>
 
         <div class="filter-actions">
@@ -257,7 +251,7 @@ onMounted(() => {
 .filter-container select {
   border-radius: 6px;
   border: 1px solid #ffffff;
-  background: transparent;
+  background-color: transparent; /* keeps the WordPress admin select arrow (a background-image) */
   color: #ffffff;
   width: 100%;
   max-width: 100%; /* overrides the WordPress admin select max-width */

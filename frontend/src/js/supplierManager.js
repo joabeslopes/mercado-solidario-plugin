@@ -5,12 +5,14 @@ export default class supplierManager {
 
   supplier = ref({});
   allSuppliers = ref({});
-  suppliersSearch = ref({});
 
-  constructor(){
+  // restoreSelected: load the last selected supplier from localStorage (Checkin page only)
+  constructor({ restoreSelected = false } = {}){
     this.suppliersStorage = 'mercado-solidario-suppliers';
     this.loadAll();
-    this.load();
+    if (restoreSelected) {
+      this.load();
+    };
   };
 
   async loadAll(){
@@ -86,25 +88,6 @@ export default class supplierManager {
     } else {
       return this.supplier.value;
     };
-  };
-
-  searchName(name){
-    this.clearNamesSearch();
-
-    const regex = new RegExp(name, "i");
-
-    Object.keys(this.allSuppliers.value)
-    .forEach(id => {
-        const supplier = this.allSuppliers.value[id];
-
-        if ( supplier.name.match(regex) ){
-          this.suppliersSearch.value[id] = supplier;
-        };
-    });
-  };
-
-  clearNamesSearch(){
-    this.suppliersSearch.value = {};
   };
 
 };

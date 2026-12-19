@@ -1,20 +1,32 @@
 <script setup>
 import '../../css/global.css';
 import { post } from '../../js/myApiClient';
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
 import showPopup from '../../js/myPopup';
 import supplierManager from '../../js/supplierManager';
 import stockManager from '../../js/stockManager';
 import CartList from '../../components/CartList.vue';
 import StockList from '../../components/StockList.vue';
-import SupplierSearch from '../../components/SupplierSearch.vue';
+import SupplierSelect from '../../components/SupplierSelect.vue';
 import Loading from '../../components/Loading.vue';
 
 const stockObj = new stockManager('checkin');
 stockObj.stockLoaded.then(response => {
   if (!response.ok) showPopup("Erro", "Não foi possível buscar os produtos");
 });
-const supplierObj = new supplierManager();
+const supplierObj = new supplierManager({ restoreSelected: true });
+
+// Bound to the supplier restored from localStorage, and saves the new choice there
+const selectedSupplierId = computed({
+  get: () => supplierObj.supplier.value.id ?? '',
+  set: (id) => {
+    if (id === '') {
+      supplierObj.delSupplier(supplierObj.supplier.value.id);
+    } else {
+      supplierObj.addSupplier(id);
+    };
+  }
+});
 
 const now = new Date();
 const tzOffset = now.getTimezoneOffset() * 60000;
@@ -77,7 +89,9 @@ async function sendCart(){
     <StockList class="stock" :stockObj="stockObj" />
 
     <div class="wrapper">
-      <SupplierSearch class="search" :supplierObj="supplierObj" />
+      <div class="search miniSubPage blackPage borderRound">
+        <SupplierSelect class="supplier" v-model="selectedSupplierId" :supplierObj="supplierObj" />
+      </div>
 
       <div class="dados miniSubPage blackPage borderRound">
         <p>Data de criação</p>
@@ -94,7 +108,14 @@ async function sendCart(){
 
 <style scoped>
 
+.supplier {
+  width: 70%;
+}
+
 @media (max-width: 768px) {
+  .supplier {
+    width: 100%;
+  }
   .search {
     order: 1;
   }
