@@ -8,6 +8,7 @@ import { entityPersonStatusOptions, getRelationLabel } from '../../js/familyFiel
 import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
 import FamilyDataTable from '../../components/FamilyDataTable.vue';
+const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 
 const route = useRoute();
 const router = useRouter();
@@ -20,14 +21,14 @@ const isRelationSaving = ref(false);
 const entities = ref([]);
 
 const statusOptions = entityPersonStatusOptions;
-const relationActions = [
+const relationActions = canEditFamily ? [
   {
     icon: 'trash',
     event: 'remove',
     title: 'Remover Associação',
     severity: 'danger'
   }
-];
+] : [];
 const addButton = {
   icon: 'plus',
   title: 'Adicionar Associação',
@@ -312,7 +313,7 @@ onMounted(async () => {
                 editor-style="width: 10%; min-width: 8rem"
                 actions-style="width: 10%"
                 actions-body-style="text-align:center"
-                editable
+                :editable="canEditFamily"
                 @add="addNewRelationRow(member)"
                 @action="handleAction"
                 @save="(event) => onRelationRowEditSave(event, member)"
@@ -327,7 +328,7 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div style="margin-top: 20px; display: flex; justify-content: center; width: 100%;">
+          <div v-if="canEditFamily" style="margin-top: 20px; display: flex; justify-content: center; width: 100%;">
             <Button
               label="Salvar Todas as Alterações"
               @click="saveRelations"

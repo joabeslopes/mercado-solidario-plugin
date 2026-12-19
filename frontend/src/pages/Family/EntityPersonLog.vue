@@ -10,6 +10,7 @@ import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
 import DatePicker from 'primevue/datepicker';
 import Select from 'primevue/select';
+const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 
 const route = useRoute();
 const router = useRouter();
@@ -31,9 +32,9 @@ const registryFilterOptions = [
   ...entityPersonLogRegistryOptions,
   { value: '', label: 'Todos' }
 ];
-const actions = [
+const actions = canEditFamily ? [
   { icon: 'trash', event: 'delete', title: 'Excluir registro', severity: 'danger' }
-];
+] : [];
 const columns = [
   {
     field: 'date',
@@ -312,7 +313,7 @@ onMounted(async () => {
           :add-button="addButton"
           v-model:editingRows="editingRows"
           table-style="min-width: 30rem"
-          editable
+          :editable="canEditFamily"
           @add="addLog"
           @action="handleAction"
           @save="saveLog"
@@ -320,6 +321,7 @@ onMounted(async () => {
         />
 
         <Button
+          v-if="canEditFamily"
           label="Salvar"
           @click="saveAll"
           :loading="isSaving"

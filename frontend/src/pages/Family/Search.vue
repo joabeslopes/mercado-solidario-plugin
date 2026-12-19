@@ -7,6 +7,7 @@ import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import FamilyInputs from '../../components/FamilyInputs.vue';
 import familyFields from '../../js/familyFields';
 import showPopup from '../../js/myPopup';
+const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 
 const router = useRouter();
 const loading = ref(false);
@@ -40,7 +41,7 @@ const filterFields = [
 const familyActions = [
   { icon: 'users', event: 'edited', title: 'Gerenciar Família', severity: 'success' },
   { icon: 'building', event: 'select', title: 'Gerenciar Associações', severity: 'success' },
-  { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
+  ...(canEditFamily ? [{ icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }] : [])
 ];
 const familyColumns = [
   { field: 'name', header: 'Nome responsável', sortable: true },

@@ -8,6 +8,7 @@ import familyFields, {
   getRelationLabel
 } from '../js/familyFields';
 import familiesObj from '../js/familyManager';
+const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 
 const props = defineProps(['members', 'action_name']);
 const emit = defineEmits(['send', 'update:members']);
@@ -46,7 +47,7 @@ const columns = [
     format: value => value || '---'
   }
 ];
-const actions = [
+const actions = canEditFamily ? [
   {
     icon: 'trash',
     event: 'remove',
@@ -54,7 +55,7 @@ const actions = [
     severity: 'danger',
     visible: member => member.relation !== RELATION_TITULAR
   }
-];
+] : [];
 const addButton = {
   icon: 'plus',
   title: 'Novo Membro',
@@ -207,7 +208,7 @@ function saveAll() {
       table-style="min-width: 50rem"
       editor-style="width: 8%; min-width: 6rem"
       actions-style="width: 8%"
-      editable
+      :editable="canEditFamily"
       @add="addNewRow"
       @action="handleAction"
       @save="onRowEditSave"
@@ -221,7 +222,7 @@ function saveAll() {
     </FamilyDataTable>
 
     <p></p>
-    <Button v-if="props.action_name" :label="props.action_name" @click="saveAll" class="submitButton borderRound familyActionButton" />
+    <Button v-if="props.action_name && canEditFamily" :label="props.action_name" @click="saveAll" class="submitButton borderRound familyActionButton" />
   </div>
 </template>
 

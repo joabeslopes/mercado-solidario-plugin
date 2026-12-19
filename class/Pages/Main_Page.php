@@ -59,7 +59,11 @@ class Main_Page {
 
         $settings = [
             'nonce' => wp_create_nonce( 'wp_rest' ),
-            'namespace' => get_rest_url( path: MERCADO_SOLIDARIO_REST_NAMESPACE )
+            'namespace' => get_rest_url( path: MERCADO_SOLIDARIO_REST_NAMESPACE ),
+            // Only hides buttons in the frontend; the REST API still checks every request
+            'capabilities' => [
+                'family' => current_user_can( CapabilitiesManager::$family )
+            ]
         ];
 
         $settings_json = json_encode($settings);

@@ -1,12 +1,13 @@
 <script setup>
   import '../../css/global.css';
+  const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 </script>
 
 <template>
   <div class="app">
     <nav class="borderRound">
-      <RouterLink to="/crud">Cadastro</RouterLink>
       <RouterLink to="/search">Pesquisa</RouterLink>
+      <RouterLink v-if="canEditFamily" to="/crud">Cadastro</RouterLink>
       <RouterLink to="/entity">Entidades</RouterLink>
     </nav>
 

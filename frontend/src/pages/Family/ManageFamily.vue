@@ -8,6 +8,7 @@ import FamilyPersonCRUD from '../../components/FamilyPersonCRUD.vue';
 import familiesObj from '../../js/familyManager';
 import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
+const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 
 const route = useRoute();
 const router = useRouter();
@@ -226,6 +227,7 @@ onMounted(async () => {
           />
 
           <Button
+            v-if="canEditFamily"
             label="Salvar"
             @click="updateFamilyDetails"
             class="submitButton borderRound masterActionButton"

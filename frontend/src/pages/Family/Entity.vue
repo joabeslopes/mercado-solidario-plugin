@@ -5,6 +5,7 @@ import FamilyDataTable from '../../components/FamilyDataTable.vue';
 import entityManager from '../../js/entityManager';
 import showPopup, { showResultPopup } from '../../js/myPopup';
 import Button from 'primevue/button';
+const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 
 const router = useRouter();
 const entities = ref([]);
@@ -13,7 +14,7 @@ const editingRows = ref([]);
 const loading = ref(false);
 const actions = [
   { icon: 'building', event: 'manage', title: 'Cadastros', severity: 'success' },
-  { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
+  ...(canEditFamily ? [{ icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }] : [])
 ];
 const columns = [
   {
@@ -197,7 +198,7 @@ onMounted(async () => {
         :loading="loading"
         v-model:editingRows="editingRows"
         table-style="min-width: 30rem"
-        editable
+        :editable="canEditFamily"
         @add="addEntity"
         @action="handleAction"
         @save="saveEntity"
@@ -205,6 +206,7 @@ onMounted(async () => {
       />
 
       <Button
+        v-if="canEditFamily"
         label="Salvar"
         @click="saveAll"
         class="submitButton borderRound masterActionButton"

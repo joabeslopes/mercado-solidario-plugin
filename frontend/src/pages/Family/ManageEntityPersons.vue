@@ -9,6 +9,7 @@ import familiesObj from '../../js/familyManager';
 import showPopup, { showResultPopup } from '../../js/myPopup';
 import FamilyInputs from '../../components/FamilyInputs.vue';
 import Button from 'primevue/button';
+const canEditFamily = mercadoSolidarioSettings.capabilities.family;
 
 const route = useRoute();
 const router = useRouter();
@@ -41,7 +42,7 @@ const filterFields = [
 const actions = [
   { icon: 'users', event: 'family', title: 'Gerenciar Família', severity: 'success' },
   { icon: 'calendar', event: 'log', title: 'Registro', severity: 'info' },
-  { icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }
+  ...(canEditFamily ? [{ icon: 'trash', event: 'delete', title: 'Deletar', severity: 'danger' }] : [])
 ];
 const columns = [
   { field: 'family_year', header: 'Ano', sortable: true },
@@ -250,12 +251,13 @@ onMounted(resolveEntity);
           data-key="_rowKey"
           table-style="min-width: 55rem"
           v-model:editingRows="editingRows"
-          editable
+          :editable="canEditFamily"
           @action="handleAction"
           @save="savePerson"
         />
 
         <Button
+          v-if="canEditFamily"
           label="Salvar"
           @click="saveAll"
           class="submitButton borderRound masterActionButton"
